@@ -74,3 +74,9 @@ python predict.py --strategy <策略名>
 - Python ≥ 3.12；`pip install -e .` 或 `uv sync`。
 - 富途采集需本机 **FutuOpenD**（默认 `127.0.0.1:11111`，`.env` 配 `FUTU_OPEN_HOST` / `FUTU_OPEN_PORT`）。
 - `.env` 不入库（`.gitignore` 已忽略）；数据落 `data/`，同样不入库。
+
+## 七、已知局限（必须随结论一起说）
+
+1. **回测交易日轴沿用 `data/meta/trade_cal.parquet`（A 股日历）**：`experiment/keep/` 里的历史读数都是在这个轴下产出的。换成美股/港股原生日历会改变交易日集合、使读数整体漂移，**属需单独立项的等价性论证**，不得顺手改。
+2. **`spx` / `hsi` 指数在 A 股仓（`retail-ashare-quant`）另有一份只读副本**：A 股账户通过恒生 ETF / 纳指 ETF 参与海外市场，需要这些指数做基准与择时参照。两仓各存一份、互不引用路径。
+3. **本仓不接 AxData**：它没有港美股个股行情与财务，本仓继续用 `futu` / `sina` / `sec` / `akshare`。
