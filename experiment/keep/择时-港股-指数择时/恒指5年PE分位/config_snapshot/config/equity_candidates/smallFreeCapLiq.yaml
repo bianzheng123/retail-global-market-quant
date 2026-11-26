@@ -1,0 +1,62 @@
+# ============================================================================= #
+# 股票候选池：小市值低流动（smallFreeCapLiq）—— **唯一真身**
+# ============================================================================= #
+# 本文件 = 「选什么票」的全部口径：market / boards / exclude_* / filters / guard / start。
+#   · 策略侧：`stock_candidates: {collection: smallFreeCapLiq}`（train.yaml）/ `{collection: smallFreeCapLiq}`（predict.yaml）
+#   · 基准侧：`config/benchmark/custom/smallFreeCapLiq.yaml::collection: smallFreeCapLiq`（指数/ETF 只再加加权方法）
+# 解析：`src/benchmark/custom/pool_rules.py`（基准侧）→
+#       `src/equity_selection/config/pool_ref.py`（策略侧引用展开；2026-11-18 起 topk 池也可当候选池）→
+#       `equity_candidates.parse.parse_spec`（字段与单位归一，唯一一份）
+# 算子：`src/equity_candidates/{resolve,guard}.py`（逐日成员 / 守卫选级 / topk 截断）
+#
+# ⚠️ 禁写：`end`（区间末端属于实验）、`weighting` / `etf`（指数侧概念）。
+# 单位口径：写人读单位并显式带 `unit`（亿元 / 万元 / 千元均可），解析期归一成落盘单位
+#           （市值万元、成交额千元），见 docs/数据资产清单.md 开篇章。
+# 改这里 = 改候选池 + 所有引用它的指数/ETF：必须同步 docs/量化策略手册.md（第 3 节 + 05.1 + 阈值速查表）
+# 与 docs/数据资产清单.md，并跑 `python test/benchmark/test_smallFreeCapLiq.py`。
+# ============================================================================= #
+
+key: smallFreeCapLiq
+label: 小市值低流动指数
+market: cn
+boards: [main, gem]           # 板块短名（解析期归一为 cn_main / cn_gem）
+exclude_st: true              # 剔 ST/*ST/退市警示
+exclude_new_days: 60          # 剔上市不足 60 个交易日的新股
+filters:
+  - {field: circ_mv,    op: "<", value: 25,   unit: 亿元}                 # 流通市值（t-1）< 25 亿
+  - {field: avg_amount, op: "<", value: 5000, unit: 万元, window: 60}     # 近 60 日均额（t-1）< 5000 万
+start: "20170103"             # 成员表起点（与日线同口径；2017 年后小市值生态变化，样本区间 2017 起）
+
+# ---- 池最小成员守卫（2026-11-04 用户口径；2026-11-13 改为有序阶梯）---------- #
+# 为什么需要：绝对门槛在普涨/高换手年份会把池筛空——实测 2015 年中位只剩 14 只、
+#   最少 1 只（20151210 全池 300466.SZ 一只），2016 年中位 25 只；同一 25 亿口径、去掉
+#   成交额条件的 smallCap 最少仍有 86 只。池塌缩会让「指数」净值被个位数股票支配。
+# 语义：逐日从第 0 级（= 上面的 filters 原值）往上试，**第一个成员数 ≥ min_members 的级
+#   即当日口径，命中即停**；走完末级仍不足 → 用末级口径、成员全量（不截断、不凑数）。
+# `relax` 是**有序列表 + 部分覆盖**：每级只写「相对上一级要变的字段」，未写的沿用上一级；
+#   顺序即优先级（本文件 = 先抬成交额、到顶后再抬市值）。
+# 每一级仍是「市值 AND 成交额」的**条件**，不是排序截断（红线 6）。
+# ⚠️ 单位：`relax` 的取值同样要显式带 `unit`。
+# ⚠️ 放宽后 smallFreeCapLiq 不再是 smallCap（≤25 亿）的子集：极端年份市值上界会被抬到 30~50 亿。
+guard:
+  min_members: 200            # 成员数目标；0 = 关闭守卫（回到纯静态阈值）
+  relax:                      # 成交额 5000万→1亿→2亿→4亿→8亿→10亿，再市值 25→30→35→40→45→50 亿
+    - {avg_amount: {value: 1,  unit: 亿元}}
+    - {avg_amount: {value: 2,  unit: 亿元}}
+    - {avg_amount: {value: 4,  unit: 亿元}}
+    - {avg_amount: {value: 8,  unit: 亿元}}
+    - {avg_amount: {value: 10, unit: 亿元}}
+    - {circ_mv: {value: 30, unit: 亿元}}      # 成交额钉在上一级（10 亿）
+    - {circ_mv: {value: 35, unit: 亿元}}
+    - {circ_mv: {value: 40, unit: 亿元}}
+    - {circ_mv: {value: 45, unit: 亿元}}
+    - {circ_mv: {value: 50, unit: 亿元}}
+
+# `description`：**人话构造口径**（选什么票），纯文本、数字与本块数值键逐一一致。
+description: >-
+  小市值低流动池：主板 ∪ 创业板内逐日筛选——流通市值（t-1）< 25 亿、近 60 个交易日日均成交额（t-1）
+  < 5000 万、剔 ST/*ST/退市警示、剔上市不足 60 个交易日的新股；满足条件的成员**全部**入池
+  （不排序、不截断），起点 20170103。另有**池最小成员守卫**：当日合格成员数不足 200 只时，按固定
+  阶梯逐级放宽阈值（先抬成交额上界 5000万→1亿→2亿→4亿→8亿→10亿，仍不足再把市值上界
+  25→30→35→40→45→50 亿，成交额钉在 10 亿），逐级试到「成员数 ≥ 200 的那一级」即停止；走完全部
+  阶梯仍不足 200 只时用最宽一档、成员全量（仍不截断）。放宽只改阈值，不改「满足条件即入池」的语义。

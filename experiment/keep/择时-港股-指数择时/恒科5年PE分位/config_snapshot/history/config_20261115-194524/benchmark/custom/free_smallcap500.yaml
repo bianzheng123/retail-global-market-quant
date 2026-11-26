@@ -1,0 +1,38 @@
+# ============================================================================= #
+# 自建指数：自由流通小市值500指数（free_smallcap500，**排名型池**）+ 其模拟 ETF
+# —— 指数层只声明「引用哪条池 + 用什么加权 + ETF 持仓规则」
+# ============================================================================= #
+# 池口径真身 `config/equity_candidates/free_smallcap500.yaml`（无 filters，
+# `topk: {field: circ_mv, n: 500, order: asc}`，起点 20100104）。
+# 与 `smallcap500` 的差别：排序字段是流通市值（不是总市值）、起点早到 2010、成分数 500 相同。
+# ⚠️ 禁写池字段（market / boards / exclude_* / filters / guard / topk / start）与 `end`。
+# 重建成员表：python scripts/fetch.py build --benchmark free_smallcap500
+# ============================================================================= #
+
+key: free_smallcap500
+label: 自由流通小市值500指数
+collection: free_smallcap500      # 引用 config/equity_candidates/free_smallcap500.yaml
+weighting: equal                  # 指数成分加权（目前只实现 equal）
+
+description: >-
+  自由流通小市值500指数（自定义基准，排名型）：候选域 = 自由流通小市值500池（主板 ∪ 创业板剔 ST 与
+  上市不足 60 个交易日的新股后，按流通市值（circ_mv，t-1）升序取前 500 只；不设市值门槛与成交额
+  门槛）。在该池当日成员上按 `weighting: equal`（等权）加权，每日再平衡、不计成本；起点 20100104
+  （随池定义；本文件禁写 start）。合格成员不足 500 只时成员即为全部合格成员（2010-2016 早期）。
+  指数每日重选、零成本，只作风格方向标，比较策略请用 `free_smallcap500_etf`。
+
+# 模拟 ETF：最小500内的**流通市值最小 30 只**、每周最后交易日换名单、等权、扣逐项成本。
+# `sort` 必须与池的 `topk.field` 一致（circ_mv），否则「指数内最小 30 只」会变成另一个东西。
+# `top_n=30` 是 2026-11-18 用户指令（现有 lowliq_etf / smallcap500_etf 是 20 只，不可直接比集中度）。
+etf:
+  key: free_smallcap500_etf
+  label: 自由流通小市值500ETF（模拟）
+  top_n: 30
+  sort: circ_mv
+  weight: equal
+  description: >-
+    自由流通小市值500ETF（模拟，可交易载体）：在自由流通小市值500指数当日成分内，按流通市值
+    （circ_mv，t-1）升序取最小的 30 只（排序字段必须与池的 topk.field 一致），按 `weight: equal`
+    等权持有；每个 ISO 周最后交易日收盘换成新的 30 只、周内权重随涨跌漂移；每次调仓按「单边
+    ETF_SIDE_COST × 双边换手额」扣费（费率由 config/validation/backtest/cost.yaml 的逐项口径派生），
+    首日建仓不计成本。它与指数之差 = 选股集中度（30 只 vs 全部成分）+ 周频换手成本。

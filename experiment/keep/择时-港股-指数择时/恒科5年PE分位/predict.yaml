@@ -1,0 +1,40 @@
+# 策略交付物（训练产物）—— 结构 = train.yaml 的参数子集，只含推理需要的字段。
+# method: index；训练目录：/home/bianzheng/dev_environment/retail-ashare-quant/experiment/keep/择时-港股-指数择时/恒科5年PE分位
+# 重建：python train.py --config <实验>/train.yaml
+# 发布：python scripts/publish.py <实验目录>（拷到 predict/<策略名>/predict.yaml）
+# 回测口径 / 训练区间 / 成本等审计信息见实验 doc/*.html 与 result/。
+name: 恒科5年PE分位
+stock_candidates:
+  kind: index
+  collection: hstech
+  start: '20200727'
+strategy_equity_selection:
+  method: index
+  para: {}
+  select:
+    rank_by: sharpe
+    tie_break:
+    - calmar
+    - annual_return
+strategy_timings:
+  items:
+  - enabled: true
+    signal: expr
+    params:
+      vars:
+        pe_pct:
+          primitive: pe_pct
+          window_years: 5
+          min_obs: 250
+          column: pe_ttm
+        ma250:
+          primitive: ma
+          n: 250
+        pos_prev:
+          primitive: lag
+          of: pos
+          fill: 0.0
+      expr: 1.0 if pe_pct < 0.10 else (1.0 if (pos_prev == 1.0 and not (pe_pct > 0.50 and close < ma250))
+        else 0.0)
+      default_pos: 0.0
+    bench: null

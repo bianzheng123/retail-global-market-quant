@@ -1,0 +1,25 @@
+# 多因子策略监控看板（本地只读服务，127.0.0.1:8600）
+#
+# 安装（用户级，不要用 sudo）：
+#   mkdir -p ~/.config/systemd/user
+#   cp scripts/dashboard/quant-dashboard.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now quant-dashboard.service
+#   loginctl enable-linger "$USER"        # 无登录也常驻
+# 查看：systemctl --user status quant-dashboard
+# 日志：journalctl --user -u quant-dashboard -n 100 --no-pager
+[Unit]
+Description=多因子策略监控看板（只读本地服务 :8600）
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/dev_environment/retail-ashare-quant
+Environment=QUANT_MONITOR_ROOT=%h/quant_monitor
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/dev_environment/retail-ashare-quant/.venv/bin/python %h/dev_environment/retail-ashare-quant/scripts/dashboard/app.py --host 127.0.0.1 --port 8600
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

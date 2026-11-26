@@ -1,0 +1,34 @@
+# ============================================================================= #
+# 自建指数：小市值指数（smallCap）+ 其模拟 ETF（smallCapEtf）
+# —— 指数层只声明「引用哪条池 + 用什么加权」
+# ============================================================================= #
+# 池口径真身 `config/equity_candidates/smallCap.yaml`（流通市值 ≤ 25 亿、**无成交额门槛**、无守卫）。
+# 与 smallFreeCapLiq 指数的差别只在引用的池不同；加权与 ETF 规则逐项相同。
+# ⚠️ 禁写池字段（market / boards / exclude_* / filters / guard / topk / start）与 `end`。
+# 重建成员表：python scripts/fetch.py build --benchmark smallCap
+# ============================================================================= #
+
+key: smallCap
+label: 小市值指数
+collection: smallCap          # 引用 config/equity_candidates/smallCap.yaml
+weighting: equal              # 指数成分加权（目前只实现 equal）
+
+description: >-
+  小市值指数（自定义基准）：候选域 = 小市值池（流通市值（t-1）≤ 25 亿（含等号）、剔 ST、
+  剔上市不足 60 个交易日；**不设成交额门槛**、无池守卫）。在该池的全部当日成员上按
+  `weighting: equal`（等权）加权，每日再平衡、不计成本；起点 20170103（随池定义，2026-11-16 上移；本文件禁写 start）。与「小市值低流动指数」
+  的差别只在引用的池不同（有无成交额条件与市值是否含等号）。
+
+
+# 模拟 ETF：口径与 smallFreeCapLiqEtf 完全一致（池成分内流通市值(t-1)最小 top_n 只、ISO 周换名单、等权、扣逐项成本）
+etf:
+  key: smallCapEtf
+  label: 小市值ETF（模拟）
+  top_n: 20
+  sort: circ_mv
+  weight: equal
+  description: >-
+    小市值ETF（模拟，可交易载体）：在小市值池当日成分内，按流通市值（t-1）升序取最小的 20 只，
+    按 `weight: equal` 等权持有；每个 ISO 周最后交易日收盘换成新的 20 只、周内权重随涨跌漂移；
+    每次调仓按「单边 ETF_SIDE_COST × 双边换手额」扣费（费率由 config/validation/backtest/cost.yaml
+    的逐项口径派生），首日建仓不计成本。它与指数之差 = 选股集中度（20 只 vs 全部成分）+ 周频换手成本。

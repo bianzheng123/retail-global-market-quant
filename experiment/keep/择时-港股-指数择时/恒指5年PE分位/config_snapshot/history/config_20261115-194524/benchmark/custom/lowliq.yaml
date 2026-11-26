@@ -1,0 +1,52 @@
+# ============================================================================= #
+# 自建指数：小市值低流动指数（lowliq）+ 其模拟 ETF（lowliq_etf）
+# —— 指数层只声明「引用哪条池 + 用什么加权」（2026-11-13 拆层）
+# ============================================================================= #
+# 池口径（选什么票）**不在本文件**：真身 `config/equity_candidates/lowliq.yaml`
+#   （market / boards / exclude_* / filters / guard / start / label / description）。
+# 本文件只管三件事：
+#   ① `collection`：引用哪条池；
+#   ② `weighting`：指数成分的加权方法（目前只实现 `equal` 等权、日频再平衡、不计成本）；
+#   ③ `etf:`：可交易载体的持仓规则（成分内按 `sort`(t-1) 取 `top_n` 只 + `weight` 加权 + 周换手成本）。
+#
+# 装配：`src/benchmark/custom/rules.py`（指数元数据）→ `custom/pool_rules.py`（池规则）
+#       → `equity_candidates.resolve`（成分）→ `benchmark/returns.py::pool_compute(weighting)`
+#       → `custom/index_spec.py::make_index` / `make_etf_index`。
+# ⚠️ 禁写池字段（market / boards / exclude_* / filters / guard / topk / start）：写了直接报错。
+# ⚠️ 禁写 `end`：区间末端属于实验（`train.yaml` 的 `stock_candidates.end`，缺省 now）。
+# 改这里等于改指数/ETF 的构造方式：必须同步 docs/量化策略手册.md（第 3 节 + 阈值速查表）。
+# 重建成员表：python scripts/fetch.py build --benchmark lowliq
+# ============================================================================= #
+
+key: lowliq
+label: 小市值低流动指数
+collection: lowliq            # 引用 config/equity_candidates/lowliq.yaml
+weighting: equal              # 指数成分加权（目前只实现 equal；未知值加载期报错）
+
+# `description`：**人话构造口径**，纯文本、数字与池/本块数值键逐一一致（不是模板、无占位符）。
+# 报告「§1 口径与边界 → 基准构造口径」原样注入；与 docs/量化策略手册.md 第 3 节互为同源副本。
+description: >-
+  小市值低流动指数（自定义基准）：候选域 = 小市值低流动池（流通市值（t-1）< 25 亿、近 60 个交易日
+  日均成交额（t-1）< 5000 万、剔 ST、剔上市不足 60 个交易日；含池最小成员守卫：成员数不足 200 只时
+  按有序阶梯放宽，成交额 5000万→10亿、市值 25→50 亿，命中 200 即停、走完仍不足则用最宽档且不截断）。
+  在该池的**全部**当日成员上按 `weighting: equal`（等权）加权，每日再平衡、不计成本；起点 20170103（随池定义，2026-11-16 上移；本文件禁写 start）。
+
+# ============================================================================= #
+# 模拟 ETF（可交易载体）：池成分内按 `sort`（t-1，万元）升序取前 `top_n` 只
+#   → 按 `weight` 加权 → 每周最后交易日收盘换名单 → 调仓扣逐项成本
+#   （费率真身 config/validation/backtest/cost.yaml）。
+# `sort` 必须与池的排序字段一致（排名型池 = `topk.field`），否则「成分内最小 N 只」会变成另一个东西。
+# 改 `top_n` 后必须重建：python scripts/fetch.py build --benchmark lowliq
+# ============================================================================= #
+etf:
+  key: lowliq_etf
+  label: 小市值低流动ETF（模拟）
+  top_n: 20                   # 持仓只数（池成分内排序字段最小的 N 只）
+  sort: circ_mv               # 排序字段：circ_mv（缺省）/ total_mv
+  weight: equal               # 持仓加权（目前只实现 equal）
+  description: >-
+    小市值低流动ETF（模拟，可交易载体）：在小市值低流动池当日成分内，按流通市值（t-1）升序
+    取最小的 20 只，按 `weight: equal` 等权持有；每个 ISO 周最后交易日收盘换成新的 20 只、周内权重
+    随涨跌漂移；每次调仓按「单边 ETF_SIDE_COST × 双边换手额」扣费（费率由
+    config/validation/backtest/cost.yaml 的逐项口径派生，本文件不写第二份），首日建仓不计成本。
+    它与指数之差 = 选股集中度（20 只 vs 全部成分）+ 周频换手成本。

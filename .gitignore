@@ -1,0 +1,12 @@
+# 敏感信息（FutuOpenD 地址、token，禁止提交）
+.env
+
+# 数据与结果（体积大、可再生成，不入版本库）
+/data/
+/experiment/*
+!/experiment/keep/
+/experiment/keep/**/result/
+/experiment/keep/**/*.log
+/research/*
+!/research/keep/
+/log/

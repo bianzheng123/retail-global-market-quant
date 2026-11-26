@@ -1,0 +1,33 @@
+# ============================================================================= #
+# 具名候选集合 —— **唯一真身**（2026-11-03 起从 `config/presets.py` 迁到本文件）
+# ============================================================================= #
+# 消费方：`src/equity_selection/multifactor/config/presets.py`（装载 → `FACTOR_SETS`，
+#         再被 `preprocess.candidates: [set:<名>]` 展开成候选因子清单）。
+#
+# 2026-11-18：按用户指令**删除唯一集合 `weekly5`**（79 个 base 因子 id），当前**没有任何具名集合**；
+#   `FACTOR_SETS = {}`，因此 `candidates: [set:<名>]` 一律报「未知候选集合」。
+#   候选因子请直接写 id，或用 `all` / `kind:<大类>` / `category:<子类>` / `freq:<频率>`。
+#
+# 硬约束（写错直接报错，不静默跳过）：
+#   1. **成员一律写声明表登记的 base 因子 id**（真身 `src/equity_selection/multifactor/factors/declarations/`）。
+#      2026-11-03 起不存在 `@w` / `@m` 频率变体——**日频因子就是日频因子**，
+#      写 `momentum_1m@w` 会在 `LIBRARY.meta()` 处按「未知因子」直接 `SystemExit`。
+#   2. **允许日频因子直接加入**：本集合不限制观测频率，日频 / 原生月频（宏观）/ 原生季频（财报）
+#      可以混放。频率只决定该因子在筛选中走哪一档阈值（`train.yaml::s3_single_filter.step1_ic.by_freq`），
+#      不改变因子身份、也不派生第二个因子 id。
+#   3. 每个子类最多 `FACTOR_SET_MAX_PER_CATEGORY`(5) 个，`volatility` 放宽到 6
+#      （见 `presets.py::FACTOR_SET_CATEGORY_CAP`）；整类跳过的子类与理由见
+#      `presets.py::FACTOR_SET_SKIPPED`；`validate_sets` 会核对「覆盖度 = min(库内总数, 上限)」。
+#   4. 集合名必须小写、无空白（token 按小写匹配）。
+#
+# 新增集合：在下面的映射里加一个键，值写 `note` + `factors` 列表即可；改完必跑
+#   python scripts/check_train_template.py && python scripts/smoke.py
+# 逐子类的挑选理由（散文）见 `presets.py::FACTOR_SET_NOTES`，不写进本文件以免与清单混在一起。
+#
+# 形态示例（当前未登记，仅示意）：
+#   my_set:
+#     note: 一句话用途
+#     factors: [core_size, roe]
+# ============================================================================= #
+
+{}

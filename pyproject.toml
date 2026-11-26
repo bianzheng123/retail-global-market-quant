@@ -1,0 +1,57 @@
+[project]
+name = "retail-ashare-quant"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "akshare>=1.20.30",
+    # 择时：目标波动率模型用 arch 做 GARCH(1,1) 极大似然估计
+    #   （src/equity_selection/multifactor/timing/vol.py；缺失时该信号直接报错，不静默降级）
+    "arch>=8.0.0",
+    "baostock>=0.9.4",
+    "futu-api>=10.11.7108",
+    "numpy>=2.5.4",
+    "pandas>=3.1.0",
+    "pyarrow>=26.0.0",
+    "pyyaml>=6.0.3",
+    "scipy>=1.18.1",
+    # 筛选热核（rank IC / 残差回归 / 分层 / 逐对相关）走 CUDA，见 src/equity_selection/multifactor/lib/gpu_kernels.py。
+    # 本机 2026-11-01 装的是 `torch==2.6.0+cu124`（RTX 3090 / WSL2），安装命令：
+    #   uv pip install torch --index-url https://download.pytorch.org/whl/cu124
+    # ⚠️ 用 cu124 索引装，别用默认 PyPI（会拉到一个可能与本机驱动不匹配的 CUDA 版本）
+    # 2026-11-01 钉死 `==2.6.0`：PyPI 的 linux wheel 就是 cu124 构建；写 `>=` 会让
+    # `uv add` / `uv sync` 顺手升到 cu13x（torch 2.15），与文档口径不符且换掉 CUDA 版本。
+    "torch==2.6.0",
+    # Triton 自研算子（`src/common/factor_operator/kernels/`）：torch 没有「平均并列名次」这种算子，
+    # 扩展阅读见该包 docstring。3.2.0 = torch 2.6.0 的 linux wheel 自带的配套版本（uv.lock 已锁），
+    # 这里显式声明是为了「缺了要报错、版本漂了要看得见」——**不要跟随升级**：换 triton 会改
+    # kernel 的编译选项与扫描原语语义（实测 3.2 的 `associative_scan(reverse=True)` 返回正序）。
+    "triton==3.2.0",
+    "tushare>=1.4.29",
+]
+
+# 开发期依赖（不进运行时；装法 `uv sync` 或 `uv add --dev pytest`）。
+# `test/cli/case_*.py` 是这批用例；`python test/run_all.py` 会顺带跑它们，
+# 缺 pytest 时该步会明确报错并给安装命令（不静默跳过）。
+[dependency-groups]
+dev = ["pytest>=8"]
+
+# torch 必须来自 cu124 索引：PyPI 上的 `torch==2.6.0` 是 cu126 构建，装完会
+# `ImportError: libcudnn.so.9`（本机 WSL2 无 cu126 运行时）。`uv sync` 曾因此把
+# `2.6.0+cu124` 换成 PyPI 版本、把筛选热核打挂（2026-11-02），故在此钉死索引。
+[tool.uv.sources]
+torch = { index = "pytorch-cu124" }
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.pytest.ini_options]
+# 只收集 CLI 用例目录；`test/**/test_*.py` 那批是「直跑脚本」（自检写在模块里、
+# 靠 `raise SystemExit(main())` 退出），交给 `python test/run_all.py`，不进 pytest。
+testpaths = ["test/cli"]
+python_files = ["case_*.py"]
+addopts = "-q"
+norecursedirs = ["test/golden", "data", "experiment", "log", ".venv"]

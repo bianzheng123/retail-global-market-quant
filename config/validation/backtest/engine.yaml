@@ -1,0 +1,47 @@
+# ============================================================================= #
+# 回测**引擎常量** —— 唯一真身（2026-11-03 起；2026-11-12 从 `params.yaml` 拆出）
+# ============================================================================= #
+# 这份文件只放「回测这台机器怎么算」的常量：年化口径、起始本金、退市处理、杠杆与
+# 交易摩擦、持仓权重方案的窗口。**达标门槛**（超额 / 回撤）在姊妹文件
+# `config/validation/backtest/targets.yaml`。
+#
+# 消费方：`src/validation/backtest/params.py`（唯一装载点 → TRADING_DAYS_PER_YEAR /
+#         DEFAULT_CAPITAL / DELIST_RECOVERY / MARGIN_RATE_BY_MARKET / MAX_LEVERAGE /
+#         NO_TRADE_BAND）、`src/validation/backtest/spec.py`（上面三个杠杆键）、
+#         `src/validation/backtest/weighting/__init__.py`（HOLDING_WEIGHT_PARAMS）。
+# 需求侧来源仍是 `docs/03_策略研究/需求与约束.md`：改这里之前先改它。
+# 注意：涨跌幅限制 / 新股无限制窗口属**市场规则**（`src/validation/backtest/limits/`，带生效日期），
+#       不是可调参数，不进本文件。
+# 改完必跑：python scripts/smoke.py && python scripts/check_train_template.py
+# ============================================================================= #
+
+trading_days_per_year: 252.0     # 年交易日数（年化折算分母：年化 = 日均收益 × 252）
+
+# 回测默认参数（通用：任何模型回测共享）
+# 2026-11-03 字段互斥：`top_n` / `mode` / `start` / `end` / `cost` 属**实验可调参量**，真身 =
+#   `train.yaml` 的 `strategy.n_holdings` / `strategy.rebalance_frequency` /
+#   `stock_candidates.start|end` / `backtest.cost`；本文件不提供缺省，代码亦无缺省。
+defaults:
+  capital: 100000.0           # 起始本金（需求侧来源 docs/03_策略研究/需求与约束.md）
+
+# 退市回收率：0.0 = 退市即归零（最保守口径）
+delist_recovery: 0.0
+
+# 杠杆与交易摩擦
+# 2026-11-13 字段互斥：三个键都是**固定常量**，实验 `backtest.{margin_rate,no_trade_band}`
+#   已从字段注册表注销（实验写即报未知字段）。融资利率随市场不同 → 按市场分档。
+leverage:
+  # 融资年化利率（仅对「总仓位 > 100% 的部分」逐日计提 `rate/252`），按 `stock_candidates.market` 取值：
+  #   cn 8%（两融保守档）/ us 7.8%（富途小额美元孖展第三方评测值，偏保守；官方标 4.8% ACT/360）
+  margin_rate:
+    cn: 0.08                 # A 股融资年化利率（两融保守档 8%）
+    us: 0.078                # 美股融资年化利率（富途小额美元孖展第三方评测值，偏保守）
+  max_leverage: 1.5           # 总仓位（Σ权重）上限
+  no_trade_band: 0.0          # no-trade band（0 = 关闭；只治已持有票的权重偏离，掉出目标的票仍卖）
+
+# 持仓权重方案参数（strategy.holding_weight；交付物只写方案名，窗口/上下限训练与推理同读本文件）
+holding_weight:
+  vol_window: 60              # 波动率回看交易日数（严格 t-1 及以前）
+  vol_min_periods: 40         # 单票有效收益样本下限
+  w_min_ratio: 0.5            # 单票下限 = w_min_ratio / n
+  w_max_ratio: 2.0            # 单票上限 = w_max_ratio / n

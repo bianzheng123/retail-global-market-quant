@@ -1,0 +1,62 @@
+# 线上策略的**定时触发声明**（唯一真身，2026-11-12）
+#
+# 为什么放这里：触发事实属于「线上策略层」，不属于数据层。改造前它散在
+# `deploy/systemd/*.timer`（时点）+ 根 `predict.py`（入口）+ `config/inference/lines.yaml`
+# （哪条策略要显式点名）三处，改一条策略的触发点要同时动两个文件，漏改的表现是
+# 「当天不出信号」或「按旧时点跑」，而 smoke 抓不到。
+#
+# 现在：**本文件是唯一真身**，`deploy/systemd/` 下的 `.service` / `.timer` 是它的渲染产物。
+#   · 读：`src/inference/trigger.py::load()`（`python scripts/fetch.py trigger-list`）
+#   · 渲染预览：`python scripts/fetch.py trigger-render`
+#   · 一致性校验：`python scripts/smoke.py` 第 22 项（逐字段比对 OnCalendar / Unit /
+#     ExecStart 参数 / Persistent / AccuracySec / RandomizedDelaySec / TimeoutStartSec / Nice / 日志路径）
+#
+# ⚠️ 改本文件后**必须**同步改 `deploy/systemd/` 里对应的 unit（或按渲染结果覆盖），
+#    否则 smoke 报红；实际生效的是 `~/.config/systemd/user/` 下的同名文件，还要
+#    `systemctl --user daemon-reload && systemctl --user restart <timer>`。
+#
+# 字段说明见 `src/inference/trigger.py` 的 docstring（字段表）。这里只写值的意图：
+#   · `strategy`  = 这条触发对应 predict/ 下哪个策略目录（漏建/下线时会红）；
+#   · `exec_args` = `python predict.py` 之后的参数。**空列表 = 不传参 = 跑写死的默认策略**
+#                   （`src/inference/discover.py::DEFAULT_STRATEGY`，A 股 18:30 那条；
+#                   `check_units` 会比对两者一致）；非默认策略必须显式 `--strategy` 点名。
+#   · `on_calendar` 的起跑时点**不得早于**该市场数据就绪时间
+#     （`config/inference/pipeline.yaml::markets.<market>.data_ready_at`，北京时间），
+#     早于它 = 数据还没发布就跑，当天必然判 failed。
+
+version: 1
+
+triggers:
+  # ---- A 股：收盘后 18:30（15:00 收盘 + 3.5 小时，给数据源留发布余量）----
+  - strategy: A股_低流动池_M3_三因子_周频10只
+    market: cn
+    timer: quant-inference-cn
+    service: quant-inference-cn
+    on_calendar: "*-*-* 18:30:00"
+    persistent: true
+    accuracy_sec: "1min"
+    randomized_delay_sec: 60
+    exec_args: []
+    timeout_start_sec: 1800
+    nice: 5
+    log: log/inference_cn.log
+    description: "每日推理（A 股，默认策略）收盘后出信号 — PROD ~/retail-ashare-quant"
+    doc: docs/01_运维/运维与运行手册.md §1.2
+
+  # ---- 美股：美东收盘后 2 小时（北京 07:00，周二~周六 = 美股周一~周五的次日）----
+  # 07:00 起跑后仍会探针轮询确认源已发布，截止 config/data/fetch.yaml::us_kline.ready_deadline
+  # （北京 08:00）；TimeoutStartSec 要覆盖「等待 1h + 全量抓数约 18min」，故为 7200s。
+  - strategy: 美股_财报后趋势确认_赢家加仓
+    market: us
+    timer: quant-inference-us
+    service: quant-inference-us
+    on_calendar: "Tue..Sat 07:00:00"
+    persistent: true
+    accuracy_sec: "1min"
+    randomized_delay_sec: 120
+    exec_args: ["--strategy", "美股_财报后趋势确认_赢家加仓"]
+    timeout_start_sec: 7200
+    nice: 5
+    log: log/inference_us.log
+    description: "每日推理（美股财报线）收盘后出信号 — PROD ~/retail-ashare-quant"
+    doc: docs/01_运维/运维与运行手册.md §1.2

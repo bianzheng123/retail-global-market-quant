@@ -1,0 +1,35 @@
+# ============================================================================= #
+# 自建指数：自由流通小市值2000指数（smallFreeCap2k，**排名型池**）+ 其模拟 ETF
+# ============================================================================= #
+# 池口径真身 `config/equity_candidates/smallFreeCap2k.yaml`
+# （`topk: {field: circ_mv, n: 2000, order: asc}`，起点 20100104）。
+# 2000 只已接近「主板∪创业板」合格成员总数，是最宽的档（500 ⊂ 1k ⊂ 2k）。
+# ⚠️ 禁写池字段（market / boards / exclude_* / filters / guard / topk / start）与 `end`。
+# 重建成员表：python scripts/fetch.py build --benchmark smallFreeCap2k
+# ============================================================================= #
+
+key: smallFreeCap2k
+label: 自由流通小市值2000指数
+collection: smallFreeCap2k
+weighting: equal
+
+description: >-
+  自由流通小市值2000指数（自定义基准，排名型）：候选域 = 自由流通小市值2000池（主板 ∪ 创业板剔 ST
+  与上市不足 60 个交易日的新股后，按流通市值（circ_mv，t-1）升序取前 2000 只；不设市值与成交额
+  门槛）。在该池当日成员上按 `weighting: equal`（等权）加权，每日再平衡、不计成本；起点 20100104。
+  合格成员不足 2000 只时成员即为全部合格成员（2000 只已接近该板块并集的合格总数，2010-2016
+  早期与「全量成员」几乎等同）。指数每日重选、零成本，只作风格方向标，比较策略请用
+  `smallFreeCap2kEtf`。
+
+# 模拟 ETF：指数成分内**流通市值最小 30 只**、每周最后交易日换名单、等权、扣逐项成本。
+etf:
+  key: smallFreeCap2kEtf
+  label: 自由流通小市值2000ETF（模拟）
+  top_n: 30
+  sort: circ_mv
+  weight: equal
+  description: >-
+    自由流通小市值2000ETF（模拟，可交易载体）：在自由流通小市值2000指数当日成分内，按流通市值
+    （circ_mv，t-1）升序取最小的 30 只，按 `weight: equal` 等权持有；每个 ISO 周最后交易日收盘
+    换成新的 30 只、周内权重随涨跌漂移；每次调仓按「单边 ETF_SIDE_COST × 双边换手额」扣费
+    （费率真身 config/validation/backtest/cost.yaml），首日建仓不计成本。

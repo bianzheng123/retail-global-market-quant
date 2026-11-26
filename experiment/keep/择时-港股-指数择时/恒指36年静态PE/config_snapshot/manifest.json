@@ -1,0 +1,185 @@
+{
+  "entry": "index",
+  "experiment_yaml": "/home/bianzheng/dev_environment/retail-ashare-quant/experiment/keep/指数择时/恒指36年静态PE/train.yaml",
+  "experiment_yaml_rel": "experiment/keep/指数择时/恒指36年静态PE/train.yaml",
+  "config_root": "/home/bianzheng/dev_environment/retail-ashare-quant/config",
+  "profile": "standard",
+  "created_at": "2026-11-18 15:58:22",
+  "updated_at": "2026-11-18 15:58:25",
+  "config_files": [
+    {
+      "path": "README.md",
+      "bytes": 20315,
+      "sha256": "24672ba0f51eb88276ed016a48dfd6ce21993236d68bf79ec6e4564bf39bb316"
+    },
+    {
+      "path": "benchmark/custom/smallCap.yaml",
+      "bytes": 2333,
+      "sha256": "494084a5e728c51114c75db7aa6b51ce7ad12aa934e1baaf0cc33d8bd36e1d3b"
+    },
+    {
+      "path": "benchmark/custom/smallCap500.yaml",
+      "bytes": 2484,
+      "sha256": "e6c56b234180228318f1535857835049d4ee74bd64ce810aeadbb720776efb4b"
+    },
+    {
+      "path": "benchmark/custom/smallFreeCap1k.yaml",
+      "bytes": 2094,
+      "sha256": "8edbc95edbeb8e94d7023cc2c93f84df1a1d6d5f62f53b1c5f285a554b741aee"
+    },
+    {
+      "path": "benchmark/custom/smallFreeCap2k.yaml",
+      "bytes": 2306,
+      "sha256": "5b25498e18088eec381824d1ef98f9be2aec10780014d17ddfe17072aecef278"
+    },
+    {
+      "path": "benchmark/custom/smallFreeCap500.yaml",
+      "bytes": 2926,
+      "sha256": "42b7f586c59acd0e71473790466cd6b1292f0dafe83c01e520eca67a183543e0"
+    },
+    {
+      "path": "benchmark/custom/smallFreeCapLiq.yaml",
+      "bytes": 4378,
+      "sha256": "bd86cfc9ea4fbcad8f41049297f00c2ef7300d2a1f84975185b2fb5dbb994b19"
+    },
+    {
+      "path": "benchmark/official_index.yaml",
+      "bytes": 5078,
+      "sha256": "465b9efb1ea9deab1497ec04aae438ff4d02d6f43b598437134e0554a669d785"
+    },
+    {
+      "path": "data/fetch.yaml",
+      "bytes": 23578,
+      "sha256": "7c05d6b88858d3c62ae923c5af166b1d2fd88be5362c33836816f91811584ddb"
+    },
+    {
+      "path": "data/session.yaml",
+      "bytes": 1564,
+      "sha256": "4b77fa6f11786c3b290d3d62677ad79d49227227d229f683856de6779ac551ff"
+    },
+    {
+      "path": "equity_candidates/smallCap.yaml",
+      "bytes": 1735,
+      "sha256": "716a1405fa25202cc9485f9d907ad9e70bb245230b46860117a47b9b3984e16f"
+    },
+    {
+      "path": "equity_candidates/smallCap500.yaml",
+      "bytes": 2231,
+      "sha256": "120f52cb11079080a1e560d0a40d6c8832793a683a9aa9a8cad890a821377df4"
+    },
+    {
+      "path": "equity_candidates/smallFreeCap1k.yaml",
+      "bytes": 1444,
+      "sha256": "69579cc1d60ac7c83cee63eb05562b269a52c061f88f6874daac76e1e44e17c6"
+    },
+    {
+      "path": "equity_candidates/smallFreeCap2k.yaml",
+      "bytes": 1599,
+      "sha256": "fc5e1a10639c79f246ea090ef914a6517be526d086144aa3b82eb74753a407df"
+    },
+    {
+      "path": "equity_candidates/smallFreeCap500.yaml",
+      "bytes": 2830,
+      "sha256": "4ac4d5c4c2da2bfbbb2861927d01b6a42f7f7248582bcab166c51e285e67bcc4"
+    },
+    {
+      "path": "equity_candidates/smallFreeCapLiq.yaml",
+      "bytes": 5119,
+      "sha256": "6b89546f1cd7867f0fed12c87eed3d0a796f93903b8f80f09801e61f0c0eb2a2"
+    },
+    {
+      "path": "equity_selection/limit_up_leader/signal.yaml",
+      "bytes": 6992,
+      "sha256": "47d23af3b152e6fb081cbf4c23f84c6367f50e29d7915912a590f45616568b64"
+    },
+    {
+      "path": "equity_selection/multifactor/factor_sets.yaml",
+      "bytes": 2391,
+      "sha256": "b8512e0afaf902971b0e09c4f028bfa7bc6bc9063d3d60cb0029efd0ae750b21"
+    },
+    {
+      "path": "equity_selection/multifactor/live_ic.yaml",
+      "bytes": 1579,
+      "sha256": "5e790283ef486a658e0c0452e38da022eeafca5afc65bef18b2a2e6e6090c482"
+    },
+    {
+      "path": "equity_selection/multifactor/train.yaml",
+      "bytes": 57701,
+      "sha256": "348943cc41f1150175b0b8dc90539194c070b6a4e647201dc287fa36e4f48d4f"
+    },
+    {
+      "path": "inference/data_ready.yaml",
+      "bytes": 2113,
+      "sha256": "693762cdabfc86cb5ad73aebe8e3db188992df4fec09c8881a8598ed2247da26"
+    },
+    {
+      "path": "timings/gates.yaml",
+      "bytes": 20476,
+      "sha256": "f34143ecbe954a67b7ae71e5501a079828becc10bb2d3722030531000bae8b66"
+    },
+    {
+      "path": "timings/gauge.yaml",
+      "bytes": 13228,
+      "sha256": "e6dd8ef0461cd04e09ba6d6cfbd9f2d178ce6e958f32e6854c8cd2787ce0bce1"
+    },
+    {
+      "path": "timings/sets.yaml",
+      "bytes": 10372,
+      "sha256": "e1a4bdf4f741cbefc11cf5f0e9b272af003e6fab723e470daa3b45de6e7300e3"
+    },
+    {
+      "path": "validation/backtest/cost.yaml",
+      "bytes": 4052,
+      "sha256": "0b0a13f315751350c711ce860189804d24f5c2abba1bd2965379eeff78c4a03c"
+    },
+    {
+      "path": "validation/backtest/engine.yaml",
+      "bytes": 2976,
+      "sha256": "10f659a19a4dc6db725729a9e7ba7c06cffa83e54fdf697c599948e7928ebae8"
+    },
+    {
+      "path": "validation/backtest/targets.yaml",
+      "bytes": 1737,
+      "sha256": "8bbf65195d669a00dcc2d27411d9597ac302c02d100566d4a3ae13a0b5ba09fc"
+    },
+    {
+      "path": "validation/score.yaml",
+      "bytes": 991,
+      "sha256": "a23f8557dcf2684d7347158595f80c762dc2086146c06b49bd5a8ea930cfaae0"
+    }
+  ],
+  "used_files": [
+    "benchmark/custom/smallCap.yaml",
+    "benchmark/custom/smallCap500.yaml",
+    "benchmark/custom/smallFreeCap1k.yaml",
+    "benchmark/custom/smallFreeCap2k.yaml",
+    "benchmark/custom/smallFreeCap500.yaml",
+    "benchmark/custom/smallFreeCapLiq.yaml",
+    "benchmark/official_index.yaml",
+    "equity_candidates/smallCap.yaml",
+    "equity_candidates/smallCap500.yaml",
+    "equity_candidates/smallFreeCap1k.yaml",
+    "equity_candidates/smallFreeCap2k.yaml",
+    "equity_candidates/smallFreeCap500.yaml",
+    "equity_candidates/smallFreeCapLiq.yaml",
+    "equity_selection/multifactor/factor_sets.yaml",
+    "equity_selection/multifactor/live_ic.yaml",
+    "equity_selection/multifactor/train.yaml",
+    "timings/gates.yaml",
+    "validation/backtest/cost.yaml",
+    "validation/backtest/engine.yaml",
+    "validation/backtest/targets.yaml",
+    "validation/score.yaml"
+  ],
+  "legacy_files": [],
+  "archived": "/home/bianzheng/dev_environment/retail-ashare-quant/experiment/keep/指数择时/恒指36年静态PE/config_snapshot/history/config_20261115-194524",
+  "code": {
+    "commit": "293dd5a875f11aa845503f69b20621c7baa86e3a",
+    "commit_short": "293dd5a875f1",
+    "branch": "refactor/framework-architecture",
+    "dirty": true,
+    "changed_files": 889,
+    "diff_sha256": "7589d85af174e29141a386bd5727072ba9a59d5cebbf4d9f0bb3b90b5f6c4da7",
+    "worktree": "/home/bianzheng/dev_environment/retail-ashare-quant"
+  }
+}

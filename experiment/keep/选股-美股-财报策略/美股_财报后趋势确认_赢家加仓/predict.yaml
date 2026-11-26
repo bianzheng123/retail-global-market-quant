@@ -1,0 +1,79 @@
+# 策略交付物（训练产物）—— 结构 = train.yaml 的参数子集，只含推理需要的字段。
+# method: earnings_trend；训练目录：/home/bianzheng/dev_environment/retail-ashare-quant/experiment/keep/选股-美股-财报策略/美股_财报后趋势确认_赢家加仓
+# 重建：python train.py --config <实验>/train.yaml
+# 发布：python scripts/publish.py <实验目录>（拷到 predict/<策略名>/predict.yaml）
+# 回测口径 / 训练区间 / 成本等审计信息见实验 doc/*.html 与 result/。
+name: 美股_财报后趋势确认_赢家加仓
+stock_candidates:
+  market: us
+  boards:
+  - all
+  exclude_st: true
+  exclude_new_days: null
+  filters: []
+  topk:
+    field: total_mv
+    n: 30
+    order: desc
+  start: '20070319'
+  end: now
+  label: 美股全市场市值Top30
+strategy_equity_selection:
+  method: earnings_trend
+  rebalance_frequency: event
+  n_holdings: 8
+  holding_weight: equal
+  stop_loss:
+    enabled: true
+    pct: 0
+    mode: ma_break_or_fixed
+    fixed_pct: 0.08
+  para:
+    events:
+      source: earnings_us
+      anchor: earn_date
+      pub_type_policy:
+        before: same_day
+        after: next_day
+        unknown: next_day
+    rank:
+      by: none
+    confirm:
+      signal_mode: trend
+      rule: cross_above_ma
+      ma_window: 50
+      ma_fast: 10
+      observe_window: 20
+      vol_ratio_min: 0.0
+      trend:
+        adx_min: 0
+        slope_ma: 20
+        slope_lookback: 10
+        require_close_above_ma: true
+        momentum_days: 0
+        near_high_days: 0
+        near_high_max: 0.1
+        long_ma: 0
+    cash:
+      park_in: none
+      cost_on_switch: true
+    pyramid:
+      enabled: true
+      steps: 2
+      step_days: 5
+      step_weight:
+      - 0.8
+      - 0.4
+      min_profit: 0.01
+      max_gross: 1.5
+    vol_target: 0.0
+strategy_timings:
+  items:
+  - enabled: false
+backtest:
+  fill_at: next_open
+  stop_fill: intraday
+  us_cost:
+    broker: futu
+    slippage_bps: 2.0
+  account_size: 10000

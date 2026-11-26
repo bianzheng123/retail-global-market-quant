@@ -1,0 +1,21 @@
+# ============================================================================= #
+# **线上 IC 衰减监控阈值** —— 唯一真身（2026-11-03 起；2026-11-12 由 `predict.yaml` 改名）
+# ============================================================================= #
+# 文件名只讲一件事：本文件放的是「线上跑起来之后，怎么判断因子已经不灵了」。
+# 消费方：`src/equity_selection/multifactor/predict/ic.py`（经
+#         `strategy_config.LIVE_IC` 转发）。
+# 边界：`predict/predict.py` 的选股口径**不在本文件**——它读训练期交付的
+#       `predict/<策略>/predict.yaml` 交付物（经 `strategy_schema.load_strategy` 派生视图取
+#       `model.factors` / `selection` / `data_dependencies`），与训练结果强绑定，不能按线上改。
+# 训练侧筛选阈值见同目录 `train.yaml`；因子公式内部口径是因子定义，写死在
+# `src/equity_selection/multifactor/factors/formulas/`（不在 config，2026-11-13 起）。
+# 无体检档：线上参数不随 `QUANT_CONFIG_PROFILE` 变化（不建 `.dev.yaml`）。
+# ============================================================================= #
+
+# 线上 IC 衰减监控（predict/ic.py）
+live_ic:
+  windows: [60, 120]          # 滚动均值窗口（交易日）
+  min_periods: 40             # 滚动均值最小样本
+  min_n: 30                   # 单期截面 IC 最小有效样本
+  pct_threshold: 0.20         # 最新滚动均值的历史分位下限
+  neg_streak: 3               # 连续 N 期 IC 为负 → 告警

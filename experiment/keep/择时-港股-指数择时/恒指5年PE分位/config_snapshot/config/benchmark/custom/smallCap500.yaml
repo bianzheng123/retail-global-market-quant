@@ -1,0 +1,36 @@
+# ============================================================================= #
+# 自建指数：小市值500指数（smallCap500，**排名型池**）+ 其模拟 ETF
+# —— 指数层只声明「引用哪条池 + 用什么加权」
+# ============================================================================= #
+# 池口径真身 `config/equity_candidates/smallCap500.yaml`（无 filters，`topk` 取总市值前 500）。
+# 排序截断在**池**里（基准侧允许）；策略侧引用该池会被 `pool_ref` 拦下（红线 6：候选池禁 TopN）。
+# ⚠️ 禁写池字段（market / boards / exclude_* / filters / guard / topk / start）与 `end`。
+# 重建成员表：python scripts/fetch.py build --benchmark smallCap500
+# ============================================================================= #
+
+key: smallCap500
+label: 小市值500指数
+collection: smallCap500      # 引用 config/equity_candidates/smallCap500.yaml
+weighting: equal             # 指数成分加权（目前只实现 equal）
+
+description: >-
+  小市值500指数（自定义基准，排名型）：候选域 = 小市值500池（主板 ∪ 创业板剔 ST 与上市不足 60 个
+  交易日后，按总市值（total_mv，t-1）升序取前 500 只；不设市值门槛与成交额门槛）。在该池当日成员上
+  按 `weighting: equal`（等权）加权，每日再平衡、不计成本；起点 20170103（随池定义，2026-11-16 上移；本文件禁写 start）。排序截断只允许出现在基准
+  指数，不能当策略候选池。
+
+
+# 模拟 ETF：最小500内的**总市值最小 20 只**、每周最后交易日换名单、等权、扣逐项成本。
+# `sort: total_mv` 必须与池的 `topk.field` 一致，否则「指数内最小20」会变成另一个东西。
+etf:
+  key: smallCap500Etf
+  label: 小市值500ETF（模拟）
+  top_n: 20
+  sort: total_mv
+  weight: equal
+  description: >-
+    小市值500ETF（模拟，可交易载体）：在小市值500池当日成分内，按总市值（total_mv，t-1）升序
+    取最小的 20 只（排序字段必须与池的 topk.field 一致，否则「指数内最小 20 只」会变成另一个东西），
+    按 `weight: equal` 等权持有；每个 ISO 周最后交易日收盘换成新的 20 只、周内权重随涨跌漂移；
+    每次调仓按「单边 ETF_SIDE_COST × 双边换手额」扣费（费率由 config/validation/backtest/cost.yaml
+    的逐项口径派生），首日建仓不计成本。

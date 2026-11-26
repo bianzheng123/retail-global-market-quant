@@ -1,0 +1,32 @@
+# 交易时段守卫 —— 「数据只允许在收盘后抓取」的唯一真身（2026-11-09 用户规则）
+#
+# 规则：某市场**当前处于交易时段**时，本仓库的一切抓数入口直接拒绝执行并报错，
+#       不允许把盘中的半根 bar / 实时快照写进库。收盘那一刻（含）起才放行。
+#
+# 判定口径（消费方 `src/data/contract/session.py`）：
+#   · 只有「交易日」才可能处于交易时段：`calendar: trade_cal` 用 `data/meta/trade_cal`，
+#     `weekday` 按周一~周五（节假日会多拦一次，只会「更保守」，不会放过盘中）；
+#   · 时段 = `[open, close)`，一律用**该市场本地时区**（夏令时自动对齐，不写北京换算值）；
+#   · 盘中包含午休：只要还没到 `close` 就一律拦（午休同样拿不到收盘价）。
+#
+# 例外只走环境变量（不进配置）：`QUANT_ALLOW_INTRADAY_FETCH=1` 显式放行，
+# 用于「盘中只补历史缺口」这类明确知道不会碰当日 bar 的补数。
+#
+# 改完必跑：python test/data/test_session_guard.py && python scripts/smoke.py
+
+markets:
+  cn:
+    tz: Asia/Shanghai    # 市场本地时区（时段判定一律用本地钟，不写北京换算值）
+    open: "09:15"        # 集合竞价开始；此前无当日行情
+    close: "15:00"       # 连续竞价收盘；15:00 起允许抓数
+    calendar: trade_cal  # 交易日来源：data/meta/trade_cal（节假日准确，最保守）
+  hk:
+    tz: Asia/Shanghai    # 港股与 A 股同时区
+    open: "09:30"        # 开盘竞价开始
+    close: "16:10"       # 含 16:00~16:10 收市竞价（随机收市）
+    calendar: weekday    # 只用周一~周五（无本地交易日历时更保守：节假日多拦一次）
+  us:
+    tz: America/New_York # 美东时区，夏令时自动对齐
+    open: "09:30"        # 美东开盘
+    close: "16:00"       # 美东 16:00 = 北京 04:00（夏令时）/ 05:00（冬令时），由时区自动换算
+    calendar: weekday    # 只用周一~周五

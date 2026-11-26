@@ -1,0 +1,33 @@
+# ============================================================================= #
+# 自建指数：自由流通小市值1000指数（free_smallcap1k，**排名型池**）+ 其模拟 ETF
+# ============================================================================= #
+# 池口径真身 `config/equity_candidates/free_smallcap1k.yaml`
+# （`topk: {field: circ_mv, n: 1000, order: asc}`，起点 20100104）。
+# ⚠️ 禁写池字段（market / boards / exclude_* / filters / guard / topk / start）与 `end`。
+# 重建成员表：python scripts/fetch.py build --benchmark free_smallcap1k
+# ============================================================================= #
+
+key: free_smallcap1k
+label: 自由流通小市值1000指数
+collection: free_smallcap1k
+weighting: equal
+
+description: >-
+  自由流通小市值1000指数（自定义基准，排名型）：候选域 = 自由流通小市值1000池（主板 ∪ 创业板剔 ST
+  与上市不足 60 个交易日的新股后，按流通市值（circ_mv，t-1）升序取前 1000 只；不设市值与成交额
+  门槛）。在该池当日成员上按 `weighting: equal`（等权）加权，每日再平衡、不计成本；起点 20100104。
+  合格成员不足 1000 只时成员即为全部合格成员。指数每日重选、零成本，只作风格方向标，
+  比较策略请用 `free_smallcap1k_etf`。
+
+# 模拟 ETF：指数成分内**流通市值最小 30 只**、每周最后交易日换名单、等权、扣逐项成本。
+etf:
+  key: free_smallcap1k_etf
+  label: 自由流通小市值1000ETF（模拟）
+  top_n: 30
+  sort: circ_mv
+  weight: equal
+  description: >-
+    自由流通小市值1000ETF（模拟，可交易载体）：在自由流通小市值1000指数当日成分内，按流通市值
+    （circ_mv，t-1）升序取最小的 30 只，按 `weight: equal` 等权持有；每个 ISO 周最后交易日收盘
+    换成新的 30 只、周内权重随涨跌漂移；每次调仓按「单边 ETF_SIDE_COST × 双边换手额」扣费
+    （费率真身 config/validation/backtest/cost.yaml），首日建仓不计成本。

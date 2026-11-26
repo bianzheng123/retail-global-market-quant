@@ -1,0 +1,115 @@
+# =========================================================================== #
+# 指数择时 · 恒生科技 3 年 PE 分位（滞回状态机）
+# =========================================================================== #
+# 来源：`research/keep/研究台账.md`「恒生科技估值择时策略」条（HSTECH_3Y 载体；原研究目录 2026-11-18 已删）
+# 规则（**一条表达式**，`signal: expr`）：PE-TTM 3 年分位 <10% 买入；分位 >50% 且跌破 MA250 卖出；其余锁存
+# ⚠️ 披露：本实验按「年化/MDD/Sharpe 三指标同好且不靠降仓」挑选（B 口径），**不是**族级判据通过
+#      （族级要求 ≥5/7 载体同时过 A1~A4，实测三族为 0/7、1/7、0/7）。
+# ⚠️ 单维度替换：本档**不叠加**其它族（不是「估值分位 + 双均线」这类组合）。
+# =========================================================================== #
+
+# 类型：str。取值：字符串（实验名）。缺省：无（必填）。【不可调参】
+name: 恒科3年PE分位
+
+# 结果目录（报告落 <out>/../doc、交付物落 <out>/../predict.yaml）。【不可调参】
+out: experiment/keep/择时-港股-指数择时/恒科3年PE分位/result
+
+# --------------------------------------------------------------------------- #
+# ① 时间轴：index 线**不选股**，本块只提供 start/end（官方指数没有池可引用）
+#    `method: index` 直接读 `stock_candidates.start`（`equity_selection/index/study.py:214`
+#    → `timings/asset.py:212 load_target(spec, start=lo)`）。**折几何由轴起点派生**，
+#    改 start 就改折数；不写 start 时折月派生退回 201001（早于数据）→ 必须显式写。
+# 【不可调参】
+stock_candidates:
+  start: "20200727"
+  end: "now"
+
+# --------------------------------------------------------------------------- #
+# ⑥ 策略：`method: index` = 买一条基准（择时由 `strategy_timings` 叠加）
+# --------------------------------------------------------------------------- #
+  kind: index
+  collection: hstech
+strategy_equity_selection:
+  # 类型：str。取值：earnings_trend / multifactor / index。缺省：无（必填）。【不可调参】
+  method: index
+
+  para: {}
+
+  # 类型：enum / 字符串。取值：event / daily / weekly / biweekly / monthly。缺省：monthly。【可调参】
+  # daily = 择时仓位逐日生效（本档规则逐日判定）
+  rebalance_frequency: daily
+  # 类型：int。取值：整数 ≥1。缺省：10。【可调参】
+  n_holdings: 1
+  # 类型：enum。取值：equal / inverse_market_cap / vol_inverse。缺省：equal。【可调参】
+  holding_weight: equal
+  # 类型：float / null。取值：(0,1] / null。缺省：null。【可调参】
+  position_cap: null
+
+# --------------------------------------------------------------------------- #
+# ⑦ 回测：口径（怎么成交与记账）
+# --------------------------------------------------------------------------- #
+backtest:
+  # 对照基准（本载体自身；港股实验必须显式写 primary_benchmark）
+  benchmark_pool: [hstech]
+  # 类型：str。取值：hstech / null。缺省：null（A 股按市场缺省；港股无缺省 → 必填）。【不可调参】
+  primary_benchmark: hstech
+  # 类型：str。取值：rebalance / scale_returns。缺省：rebalance。【不可调参】
+  position_mode: rebalance
+  # 择时 pos=0 要真平仓 → liquidate。【不可调参】
+  empty_target: liquidate
+  # 类型：str。取值：next_open / same_close / breakout_close / intraday。缺省：next_open。【不可调参】
+  fill_at: next_open
+  # 择时对象（信号绑哪条指数 = 持仓标的本身）。【可调参】
+  timing_bench: hstech
+  # 类型：bool。缺省：false。【不可调参】
+  allow_leverage: false
+  # 单边成本率（指数线只认标量）。【可调参】
+  # 0.0005 = 单边 5bp，与研究侧（`research/{恒生,A股}*估值择时策略/run_backtest.py`）同口径。
+  cost: 0.0005
+
+# --------------------------------------------------------------------------- #
+# ⑦b validation：滚动样本外折几何（train 3y / test 1y / step 1y，与研究侧同构）
+# --------------------------------------------------------------------------- #
+validation:
+  # 类型：int。取值：正整数（月）。缺省：12。【不可调参】
+  fold_stride_months: 12
+  eval_role: test    # valid（训练期选参）/ test（终测只评估）
+  split:
+    # 类型：int。取值：int ≥1（月）。缺省：36。【可调参】
+    train_months: 36
+    # 类型：int。取值：int ≥1（月）。缺省：6。【可调参】
+    eval_months: 12
+
+# --------------------------------------------------------------------------- #
+# ⑧ 报告
+# --------------------------------------------------------------------------- #
+report:
+  # 类型：str。取值：字符串（唯一决定报告文件名）。【不可调参】
+  title: "指数择时 · 恒生科技 3 年 PE 分位（滞回状态机）"
+  # 类型：str。取值：字符串（交付物 id）。【不可调参】
+  strategy_id: 恒科3年PE分位
+
+# --------------------------------------------------------------------------- #
+# ⑥ 择时档位：**一档 = 一条表达式**（`signal: expr`，语法见 docs/03_策略研究/训练_指数择时.md §10）
+# --------------------------------------------------------------------------- #
+strategy_timings:
+  items:
+    # 类型：bool。缺省：false。【不可调参】
+    - enabled: true
+      # 类型：str。取值：expr（表达式择时）。【集合】
+      signal: expr
+      # 表达式参数（vars / expr / default_pos 必填；derived 可空）。【集合】
+      params:
+        vars:
+          # PE 分位：自然年 3 年窗（恒科 PE 周频，指数发布 2020-07-27 起）
+          pe_pct: {primitive: pe_pct, window_years: 3, min_obs: 150, column: pe_ttm}
+          # 年线（卖出条件用）
+          ma250: {primitive: ma, n: 250}
+          # 上一期仓位（状态机锁存；只允许 1 期，fill 必填）
+          pos_prev: {primitive: lag, of: pos, fill: 0.0}
+        expr: "1.0 if pe_pct < 0.10 else (1.0 if (pos_prev == 1.0 and not (pe_pct > 0.50 and close < ma250)) else 0.0)"
+
+        # 预热 / 缺数据 / NaN 日的仓位（0 = 空仓，不猜）
+        default_pos: 0.0
+      # 类型：str / null。取值：null（= 策略自身对象）。【不可调参】
+      bench: null

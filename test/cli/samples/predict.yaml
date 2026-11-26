@@ -1,0 +1,3540 @@
+# 策略交付物（训练产物）—— 结构 = train.yaml 的参数子集，只含推理需要的字段。
+# method: multifactor；训练目录：/home/bianzheng/dev_environment/retail-ashare-quant/test/cli/samples
+# 重建：python train.py --config <实验>/train.yaml
+# 发布：python scripts/publish.py <实验目录>（拷到 predict/<策略名>/predict.yaml）
+# 回测口径 / 训练区间 / 成本等审计信息见实验 doc/*.html 与 result/。
+name: cli_sample
+stock_candidates:
+  kind: pool
+  collection: smallFreeCapLiq
+  start: '20200102'
+strategy_equity_selection:
+  method: multifactor
+  para:
+    preprocess:
+      candidates:
+      - small_cap_total_mv
+      - book_to_price_ln
+      freq: daily
+      effective:
+        per_factor:
+          drawdown_from_high:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          expo_neg_abs_mf:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          holder_chg:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          illiquidity_amihud:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          inflow_only_mf:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          low_skewness:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          low_turnover:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          low_volatility:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          margin_chg_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          margin_chg_to_amount:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          margin_to_circ:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          margin_to_total_mv:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          max5_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          max_ret_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mf_lg_net_20_to_mv:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mf_lg_net_5_ratio:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mf_lg_net_ratio:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mf_net_20_to_mv:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mf_net_20_to_vol:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mf_net_5:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mf_net_ratio:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_mf_x_turnover:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          short_term_reversal:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          tsrank_mf_net_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          turnover_volatility:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          beta_252d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ytd_return:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          drawdown:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mdd_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          nav_dd:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          capex_to_assets:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_assets_growth_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_capex_to_assets:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_rev_growth_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_rev_ttm:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          np_yoy:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          np_yoy_single_q:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          op_qoq_single_q:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_assetgrowth_minus_size:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_qroa_minus_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_sue_minus_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rev_yoy:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rev_yoy_single_q:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roa_yoy_diff_single_q:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roe_single_q:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roe_yoy_diff_single_q:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sue_8q:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sur_8q:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          asset_growth:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          capex_growth:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          inventory_growth:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          noa_growth:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          nwc_to_assets:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          share_issuance:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          debt_ratio:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amihud:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amihud_to_vol:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amount_20d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amount_change:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amount_concentration_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amount_per_assets_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amount_surprise_5_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          combo_w80:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          combo_w90:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          delta_turnover_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          half_quant_core:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          half_quant_delta:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          half_quant_lnamt:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          half_static_core:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          half_static_delta:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          half_static_lnamt:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_amount_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_amount_change_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_amt_per_assets:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_size_x_turnover:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_turnover:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          range_per_turnover_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_turnover_minus_vol:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp05_vol_per_turnover:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp2_amihud_to_vol:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp2_vol_per_turnover:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          tsrank_amihud_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          tsrank_amount_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          tsrank_turnover_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          turnover_change:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          vol_per_turnover_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          z_amount_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          z_turnover_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          dev_ma120:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          dev_ma20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          dev_ma250:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          dev_ma60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ma_abs:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ma_bull_align:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ma_cross_20_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amplitude_20d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amplitude_change:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          intraday_range:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          open_gap_mean:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          relative_spread:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          tail_return:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          accel:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          decay_ret_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          dist_52w_high:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ma20_slope:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ma60_slope:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mom_12_1:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          momentum_12m:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          momentum_12m1m:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          momentum_1d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          momentum_1m:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          momentum_3m:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          momentum_6m_ex1m:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          momentum_tstat_12m:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ov_intra_diff:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          overnight_mean:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_mom_minus_vol:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ret60_per_vol20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ret_13w:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ret_26w:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ret_52w_ex1w:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sharpe_momentum:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp15_ret60_per_vol20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          body_ratio:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          close_to_high_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          high_52w_distance:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          low_52w_distance:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          lower_shadow:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          max_down_20d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          max_up_20d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          range_pos:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          streak:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          upper_shadow:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          low_price_ln:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          accrual_ratio:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          accrual_to_ni:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          asset_turnover:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          cash_roa_ttm:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          delist:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          fcf_to_liab:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          fcf_yield:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          gm_x_turn:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          gross_margin:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_gm_x_turn:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_rd_to_assets:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_rev_to_liab:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ln_total_assets:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          net_margin:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          nonfin_cf_to_debt:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ocf_to_debt:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ocf_to_net_income:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          op_to_liab:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          piotroski_f_score:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          quality:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_accrual_minus_size:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_gm_minus_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_gm_minus_size:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_roa_minus_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_roe_minus_size:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_roe_x_cfp:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rd_to_assets:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rd_to_mv:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rd_to_rev:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rev_to_equity:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rev_to_liab:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roa:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roe:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roe_minus_gm:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          z_score:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          reversal_1m:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          overnight_gap:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          intraday_reversal:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ret_1w:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          intraday_mean:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          overnight_ret_5d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rev_gate_turnover_q70:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rev_x_turnover_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ret_2w:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ret_2m:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          adx:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha001:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha004:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha008:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha009:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha010:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha018:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha019:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha020:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha023:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha024:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha029:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha033:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha034:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha037:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha038:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha046:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha049:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha051:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha053:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha054:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha056:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha101:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          atr:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          bb_position:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          channel_breakout:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          cumret_divergence:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          dmi:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          downside_semivol_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          kdj:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          macd:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rsi_14:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rsi_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          williams_r:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          small_cap_total_mv:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: false
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          small_cap_float_mv:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: false
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          float_ratio_ln:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: false
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          accrual_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          asset_turn_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          book_to_price_fama:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          book_to_price_ln:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          bp:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          cashflow_to_price_ttm:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          dividend_yield_ttm:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          earnings_yield_ttm:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          ep:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          gross_margin_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          neg_only_accrual:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          net_payout:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          op_qoq_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          pe_eps:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          pos_only_roe_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_cfp_minus_size:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          rank_ep_minus_size:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roa_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roe_single_q_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          roe_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sales_to_price_ttm:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp05_accrual_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp05_roe_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp05_sue_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp15_gross_margin_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sp2_accrual_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sue_to_pb:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha002:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha003:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha005:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha006:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha007:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha011:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha012:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha013:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha014:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha015:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha016:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha017:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha021:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha022:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha025:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha026:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha027:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha028:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha030:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha031:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha032:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha035:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha036:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha039:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha040:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha041:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha042:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha043:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha044:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha045:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha047:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha050:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha052:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha055:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha057:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha060:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha061:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha062:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha064:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha065:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha066:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha068:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha071:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha072:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha073:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha074:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha075:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha077:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha078:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha081:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha083:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha084:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha085:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha086:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha088:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha092:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha094:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha095:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha096:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha098:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          alpha099:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amount_20_120:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amount_stability:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          amplitude_turnover:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          clv:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          corr_amount_turnover_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          corr_ret_turnover_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          down_expand:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          expand_down:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          mfi:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          obv:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          obv_momentum:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          price_vol_corr:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          pv_corr:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          shrink_up:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          turnover_ret_corr_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          turnover_spike:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          v9_shrink_up:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          volume_contraction:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          volume_ratio:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          vp_divergence:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          vr:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          boll_width:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          dd60_per_vol20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          decay_absret_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          delta_vol_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          down_vol_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          down_vol_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          downside_vol:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          expo_neg_abs_mdd:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          idio_vol_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          kurtosis_20d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          max_drawdown_60d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          sharpe_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          skewness_20d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          tsrank_vol_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          upside_vol:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          var_5pct:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          vol_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          vol_abs:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          vol_ewma_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          vol_of_vol_60:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          vol_ratio_5_20:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          volatility_20d:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+          volatility_change:
+            winsorize:
+              enabled: true
+              k: 3.0
+            size_neutralize:
+              enabled: true
+              min_n: 20
+            industry_neutralize:
+              enabled: true
+              min_group: 5
+        missing: zero
+    single_filter:
+      predict_days: 1
+      split_ratio: 0.7
+      select_mode: fama_macbeth_filter
+    group_filter:
+      max_factors: 5
+    composite:
+      factors:
+      - small_cap_total_mv
+      - book_to_price_ln
+      weight_schema: equal
+      split_ratio: 0.7
+      factor_weights:
+        small_cap_total_mv: 0.5
+        book_to_price_ln: 0.5
+  rebalance_frequency: monthly
+  n_holdings: 10
+  holding_weight: equal
+  position_cap: null
+  hold_buffer: 1.0
+  stop_loss:
+    enabled: false
+    pct: null
+strategy_timings:
+  items:
+  - enabled: false
+    signal: none
+    params: {}
+    bench: ''

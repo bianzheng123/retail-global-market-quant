@@ -1,0 +1,420 @@
+# train_template/equity_selection/index.yaml —— 大盘指数（买入持有 + 择时） 的完整训练配置模板（模板，不是实验配置）
+#   用法：整份复制成 experiment/<实验名>/train.yaml 再按需改值；字段增删改名必须先改本文件。
+#   同目录三份（multifactor / earnings_trend / index）各自完整可跑，公共块必须逐字一致
+#   （scripts/check_pipeline_template.py 跨文件比对；方法专属字段只在 strategy_equity_selection.para 下）。
+# 块 = 步：stock_candidates① → para.index（指定一条基准指数）→ strategy_equity_selection⑥ → strategy_timings⑥（择时档）→ backtest⑦ → validation⑦b → report⑧
+# 2026-11-11 起：`strategy` → `strategy_equity_selection`（+ method + para）、`strategy.timings`
+#                → 顶层 `strategy_timings.items`；`timings.yaml` 预研入口整体下线（method: index 承接）。
+# 校验：python scripts/check_pipeline_template.py（可调性 ⇄ config 阈值真身，枚举取值 ⇄ 代码常量）
+# 跑法：python train.py --config <yaml>（全链路）；python test/stages.py <yaml> s3（单步）
+# 类型：str。取值：字符串（实验名，同时是缺省结果目录名）。缺省：无（必填）。【不可调参】
+name: example_index
+# 结果目录（报告落 <out>/../doc、交付物落 <out>/../predict.yaml）。【不可调参】。取值口径：路径
+# 类型：str（路径）。取值：相对工作区根或绝对路径。缺省：缺省 <实验目录>/result。【不可调参】
+out: experiment/_tmp/example_index/result
+
+# --------------------------------------------------------------------------- #
+# ① s1_stock_candidates：候选池（板块并集 × 剔 ST/次新 × 门槛条件，不排序不截断）
+# --------------------------------------------------------------------------- #
+# ⚠️ 候选域铁律（2026-11-13）：本块声明的是**口径**，不是静态名单——成员逐日重算（条件取
+#   t-1 观测），小市值低流动池的票随市值/成交额变化**逐日进出**。训练/回测/线上只准用
+#   「信号日当日成员」选股；禁止回退全期并集、全市场名单或最新一期成员。
+#   守卫实现：src/equity_candidates/guard.py（members_of / require_within_scope）。
+#   **index 线不选股**：本块在交付物里只保留 start/end 作时间轴，不承载板块/门槛。
+# --------------------------------------------------------------------------- #
+# ① s1_stock_candidates：候选池 = **引用一条自建指数**（2026-11-13 用户定稿）
+# --------------------------------------------------------------------------- #
+# 本块只有两个键：`collection`（必填）/ `end`（可选，**只在 train.yaml 写**）。
+# 池的 market / boards / exclude_st / exclude_new_days / filters / guard / start / label
+# **全部由该指数定义提供**，这里一律不写——这是「候选池只有一个真身」的硬约束。
+#
+# collection  类型：str。取值：`config/benchmark/custom/` 下的指数名。
+#               现有：smallFreeCapLiq（小市值低流动：流通市值<25亿 + 近60日日均额<5000万，含池守卫）
+#                     smallCap（小市值：流通市值≤25亿，无成交额门槛，无守卫）
+#               ⚠️ smallCap500 是截断型（topk 取前 500），禁止当候选池（红线 6）。
+#               缺省：无（必填）。【不可调参】换指数等于换池，产物不可比。
+# end         类型：str。取值：YYYYMMDD / now / null。缺省：now（数据末端，可提前不可写未来）。
+#               全流水线唯一终点（池名单 / 筛选 / 合成 / 回测 / 报告都跟随它）。
+#               ⚠️ 只写在这里：`predict.yaml` 与指数 yaml 都不写 `end`。
+# 【不可调参】理由：池口径一变，因子筛选与回测的样本就不可比；要 A/B 不同池请复制实验目录。
+stock_candidates:
+  # 🔴【必填】类型：`index` = 买**一条标的**；`pool` = 选**一个集合**。两者**互不串通**：
+  #    kind: index 只认「能解析成一条可买净值」的名字（official_index 10 条 + 自建指数）；
+  #    kind: pool  只认 `config/equity_candidates/*.yaml` 的池名（官方指数没有成分股，写进 pool 会报错）。
+  #    判据真身 `src/equity_selection/config/stock_candidates.py`（禁止在别处再写一套 if kind）。
+  # 类型：str（枚举）。取值：index / pool。缺省：无（必填）。【不可调参】
+  kind: index
+  # 🔴【必填】指数名（kind: index）或池名（kind: pool）。**不再允许「只写 start/end 不填集合」**。
+  # 类型：str。取值：kind=index → benchmark 注册表（hsi/hstech/hs300/zz500…/自建指数）；
+  #                     kind=pool  → config/equity_candidates 下的池名。【不可调参】
+  collection: hsi
+  # 🔴【必填】时间轴起点：折几何由它派生，不写会让折月退回 201001（白算十几年）。【不可调参】
+  # 类型：str。取值：YYYYMMDD。
+  start: "20160101"
+  # 🔴【必填】时间轴终点 = **训练截止日**：`now` = 数据末端；写 YYYYMMDD 则训练与全部折
+  #   都不越出该日。【不可调参】
+  # 类型：str。取值：YYYYMMDD / now。缺省：无（必填）。**`predict.yaml`（交付物）不写 `end`，写了即报错**
+  end: now
+#
+# 口径真身（改阈值只改那里，不改本文件）：
+#   config/benchmark/custom/smallFreeCapLiq.yaml  —— market / boards / filters / guard / start / label
+#   其中 `guard` = 池最小成员守卫：当日成员数 < min_members(200) 时按 `relax` 有序阶梯逐级
+#   放宽（先成交额 5000万→10亿，再市值 25→50 亿），命中即停；走完仍不足则用最宽级、成员全量
+#   （不截断、不凑数）。阶梯为「部分覆盖」写法：每级只写要变的字段，未写的沿用上一级。
+
+strategy_equity_selection:
+  #   决定 `para` 里允许哪些字段，也决定 train.py 分派到哪条线；三选一、必填。
+  # 类型：str。取值：earnings_trend / multifactor / index。缺省：无（必填）。【不可调参】
+  method: index
+
+  # 方法专属字段容器（内容随 method 变化；公共字段留在本块直下，不要写进来）。
+  # 边界真身 `util/strategy_method.py`：
+  #   method=earnings_trend → events / rank / confirm / cash / pyramid / vol_target
+  #   method=multifactor    → preprocess / single_filter / group_filter / composite
+  #   method=index          → index（只指定一条基准指数）
+  # 写错方法专属键会当场报错并列出本 method 可用键。【子块】。取值：映射（按 method 取上面一组）
+  # 🔴 `method: index` **没有 para 子块**（2026-11-18）：要买哪条指数由顶层
+  #    `stock_candidates: {kind: index, collection: <指数名>}` 唯一给出；
+  #    `para.index.key` 已删除，写任何 para 键都会报错。
+  # 类型：map（method=index 必须为空）。取值：{}。【不可调参】
+  para: {}
+  # 类型：enum / 字符串（写数组 = 同质网格）。取值：event / daily / weekly / biweekly / monthly（event 仅 method=earnings_trend）。缺省：monthly。【可调参】
+  rebalance_frequency: monthly
+  # 持仓数（池内打分最高的前 N 只）。【可调参】。取值口径：正整数
+  # 类型：int（写数组 = 同质网格）。取值：整数 ≥1；写数组 = 同质网格。缺省：10。【可调参】
+  n_holdings: 10
+  # 类型：enum / 字符串（写数组 = 同质网格）。取值：equal / inverse_market_cap / vol_inverse。缺省：equal。【可调参】
+  holding_weight: equal
+  # 总仓位上限；null = 不限。【可调参】。取值口径：(0,1] / null
+  # 类型：float（写数组 = 同质网格）（可空 null）。取值：float (0,1] / null；写数组 = 网格。缺省：null（不限）。【可调参】
+  position_cap: null
+  # 排名缓冲带倍数：已持仓在前 ceil(buffer×n_holdings) 名内就不卖，用来压「换名单」的换手。【可调参】。
+  #   取值口径：≥1.0（1.0 = 关闭 = 每期重选前 N；如 1.5 / 2.0）；写数组 = 网格。
+  #   **只在回测侧生效**：线上 predict 未实现（需要上一期持仓状态），会打印告警。
+  # 类型：float（写数组 = 同质网格）。取值：float ≥1.0；写数组 = 网格。缺省：1.0（关闭）。【可调参】
+  hold_buffer: 1.0
+  # 择时档位列表（enabled=false 即不择时）。【集合】。取值：{enabled, signal, params} 的列表；
+  #   signal 有两条路（2026-11-03 起择时只有因子口径，旧 dual_ma / macro_liquidity /
+  #   drawdown / vol_target 已整体删除，写了即报错并给因子等价写法）：
+  #     · factor    —— 单因子：因子 → 滚动分位(0~1) → 分档(buckets) → 仓位
+  #     · composite —— **多因子合成（2026-11-04）**：各因子各自转分位，再按权重合成 0~1，
+  #                    然后同样走 buckets 分档；缺数据的因子当日按可用权重归一
+  #   分位阈值跨因子可比（0.3 = 处于近 norm_window 日 30% 分位以下）。
+  #   两种口径：`composite`（多因子加权合成，2026-11-04）与 `levels`（多档位布尔规则，
+  #   与/或/非 + 逐档仓位，2026-11-07）。单因子 `signal: factor` 已于 2026-11-04 删除
+  #   （单因子 = factors 只放一个因子）。
+  #   启用档的 params 必须**写全该信号的全部参数**（缺一个即报错，可在键上写数组做网格）。
+  #   [signal=levels] 4 个键（档位表 / 学习块**二选一**）：
+  #     norm_window   滚动分位窗口（与 factors.candidates 的窗口一致）
+  #     default_pos   缺数据日仓位（档位条件遇 NaN 不猜，落这里）
+  #     levels        冻结档位：[{pos: 0.0, of: <布尔表达式>}, …, {pos: 1.0}]（末档不写 of）
+  #                   `of` 用 {op: cmp|and|or|not, …}，叶子必须 `{op: factor, factor, factor_params}`
+  #     rule_learn    学习块（预研 `timings.py` 与 `train.py` 的 wfo 折内都可用）：
+  #                   {levels: [0.0, 0.5, 1.0], literal_grid: {cmp: [lt], thresholds: [0.05, 0.10]},
+  #                    candidates: [{factor, factor_params}, …]}
+  #                   · `candidates` = 学习用的**时序因子池**：交付链路（train.py）**必填**
+  #                     （选股因子池 ≠ 择时因子池；timing_bench 常是 close-only 自建指数，
+  #                      `set:ohlcv` 要完整 OHLCV 用不了）；预研链路可省（用 factors.candidates）。
+  #                   · 学习窗口由框架注入：wfo 折内 = 该折 `fold.train`；一次性切分 = split_plan 训练段。
+  #                     绝不使用全区间学（那是前视，缺窗口直接报错）。
+  #                   档位与阈值网格只是候选空间；学出的规则会落 `learned_levels.json`，
+  #                   定稿请把学到的 `levels` 粘回主配置（主配置不跑学习）。
+  #   [signal=composite] 8 个键（`weights` 是运行期注入，**不是 YAML 字段**）：
+  #     factors       [{factor, factor_params, weight}]，weight 缺省 1.0（等权），负数 = 反向用；
+  #                   **整份清单不参与网格展开**（与 buckets 同规则）
+  #                   ⚠️ 因子数值的**方向已由注册表 `direction` 统一**（`timings/factors/base.py::compute`
+  #                   末尾乘 `direction`：`boll_width` / `atr_wilder` / `downside_vol_rms` /
+  #                   `macro_shibor_mom` 的 direction=-1 已经表达「越高越看空」）。
+  #                   `weight` 的负号是「再把分位翻成 1−pct」的**第二次反向**——对波动率族写 -1.0
+  #                   会双重反向、把整个信号翻反（2026-11-06 `weekly5_小市值择时叠加`（已删除）即因此退化：
+  #                   二值档平均仓位 98.8%、空仓日 1.2%、回撤 −55.13% 与不择时 −55.10% 无异）。
+  #                   只有「注册方向与实证 IC 符号相反」的因子才写负号，例如 `macro_margin_mom`
+  #                   （direction=+1 表示两融余额动量越大越看多，但实证是拥挤信号 → 写 -1.0）。
+  #     combine       合成方式，当前只有 weighted_mean
+  #     weight_scheme equal / fixed / max_icir（max_icir 需训练窗学权重，
+  #                   只有 `python timings.py` 预研链路支持；pipeline 请用 equal
+  #                   或把定稿权重写死进 factors[i].weight）
+  #     sigmoid       {k, center} → 1/(1+exp(-k×(score-center)))，把合成信号压成 0~1 仓位值；
+  #                   不写 = 恒等（老配置数值不变）。k 越大半仓区越窄
+  #     linear        {cap_lo} → pos = cap_lo + (1−cap_lo)×分位，**连续减仓**（2026-11-07 新增）；
+  #                   不写 = 恒等。与 buckets **二选一**：要离散档位写 buckets、要连续仓位写 linear
+  #                   （研究依据：小市值池 2010–2026 上连续减仓把回撤从 −54% 压到 −30%，
+  #                    0/1 分档做不到；见 research/微盘大跌领先指标检验）
+  #     norm_window   滚动分位窗口（交易日；252 = 近一年百分位）
+  #     factors[i].norm  因子级归一化通道（2026-11-06 新增，可省）：pct（缺省，滚动分位）/
+  #                   raw（**跳过滚动分位**，直接用因子原值）。raw 只给「已归一化到 0~1 的
+  #                   规则型因子」用（ma_abs / vol_abs），且**不许写负权重**（0/1 会被 1−pct 翻反）。
+  #                   绝对阈值择时的唯一通道：分位口径对 2015 那种 25 天 −50% 的急跌来不及。
+  #     buckets       分档规则：有序、首个匹配优先、末条兜底（只写 pos）；pos ∈ [0,1]
+  #                   阈值作用在 **sigmoid/linear 之后的仓位值**上（0.5 = 四舍五入取整）
+  #     default_pos   分位缺失（预热期 / 缺数据）时的仓位（0~1）
+  #   ⚠️ buckets / factors 都是**一整份规则/清单**，不做逐元素网格展开；要扫阈值就另写一档 timings。
+  # 止损开关与幅度（数组 = 同质网格）。【可调参】。取值：enabled=true/false，pct=正小数
+  # 个股止损（只回测执行；线上 predict 不自动执行）。【子块】。取值：映射
+  stop_loss:
+    # 开关（写 [false, true] = 关/开两档成网格）。【可调参】。取值口径：true / false
+    # 类型：bool。取值：true / false；写数组 = 关/开两档网格。缺省：false。【可调参】
+    enabled: false
+    # 均线止损幅度（收盘跌破 MA×(1−pct) 即走）。【可调参】。取值口径：0 ≤ x < 1
+    # 类型：float（写数组 = 同质网格）。取值：float [0,1)（均线止损幅度；0 = 跌破均线本身）。缺省：0.08。【可调参】
+    pct: 0.08
+    # 类型：str。取值：ma_break / fixed_pct / ma_break_or_fixed。缺省：ma_break。【不可调参】
+    mode: null
+    # 强制单票止损幅度（收盘较入场价亏损达到该比例即平仓）。【不可调参】。取值口径：0 < x < 1
+    # 类型：float。取值：float (0,1)（成本止损幅度）。缺省：0.08。【不可调参】
+    fixed_pct: null
+  # 定稿规则（数组只出敏感性分析，不并列交付）。
+  # `min_excess` / `max_drawdown` **不写在模板**：真身
+  #   `config/backtest/params.yaml::targets`（投资目标常量，需求侧来源 docs/03_策略研究/需求与约束.md：
+  #   训练段回撤 ≥ -40% 且 训练段超额年化 ≥ +5pp（相对 primary_benchmark）；绝对年化不设线）。
+  # 取值：rank_by=sharpe/annual_return/calmar/total_return，tie_break=有序键列表
+  select:
+    # 类型：str。取值：sharpe / annual_return / calmar / total_return。缺省：sharpe。【不可调参】
+    rank_by: sharpe
+    # 类型：str。取值：list<sharpe / annual_return / calmar / total_return>（有序）。缺省：[calmar, annual_return]。【不可调参】
+    tie_break: [calmar, annual_return]
+
+# --------------------------------------------------------------------------- #
+# ⑥ s6_backtest：回测口径（成本 / 切分 / 基准）
+# --------------------------------------------------------------------------- #
+backtest:
+  # 美股按笔成本模型（真身在 config/backtest/cost.yaml::us_defaults；实验可显式写 broker/slippage_bps）。【子块】。取值口径：映射
+  # 类型：map。取值：map {broker: futu, slippage_bps: float}（只对 market=us 生效）。缺省：真身 config/backtest/cost.yaml::us_defaults。【不可调参】
+  us_cost:
+  # 交易成本口径。【可调参】。写列表 = 同网格并列（key 加 `_citemized` / `_c0.2000p`）。
+  # `itemized` = A 股逐项精确（佣金万2.5 + 单笔最低5元 / 印花税0.05%仅卖出 / 过户费·经手费·证管费双向）；
+  # 其余为历史对称档（保留作对照），`structured` 已废弃。
+  # 类型：str / float / list（写数组 = 同质成本网格）。取值：0.1% / 0.2% / 0.3% / 0.5% / itemized / structured 
+  cost: itemized
+  # 注：训练/测试切分已迁到独立 `validation` 块（2026-11-07）——本块只描述「怎么成交与记账」，
+  #     不再描述「用哪段数据」。比例写 `validation.split_ratio`（'7:3' / '6:2:2'）。
+  # 对照基准（数组 = 多条并列；可选值 = config 里的指数清单，按实验市场过滤）。【集合】。取值口径：smallFreeCapLiq / smallFreeCapLiqEtf / smallCap / smallCapEtf / smallCap500 / smallCap500Etf / hs300 / zz500 / zz1000 / zz2000 / spx / sz50 / cyb / kc50 / hsi / hstech
+  # 类型：list<str> / str。取值：cyb / hs300 / hsi / hstech / kc50 / smallCap / smallCap500 / smallCap500Etf / smallCapEtf / smallFreeCap1k / smallFreeCap1kEtf / smallFreeCap2k / smallFreeCap2kEtf / smallFreeCap500 / smallFreeCap500Etf / smallFreeCapLiq / smallFreeCapLiqEtf / spx / sz50 / zz1000 / zz2000 / zz500（写数组 = 多条并列；按市场过滤：A 股实验看不到 spx/hsi/hstech，美股实验只有 spx，港股实验只有 hsi/hstech）。缺省：[]（不写 = 只出策略净值，不出对照）。【集合】
+  benchmark_pool: [smallFreeCapLiq, smallFreeCapLiqEtf, hs300, zz2000]
+  # 主要比较基准（超额收益的分母：报告「定稿 vs 基准」表里其余基准的超额都相对它算；不写 = 按市场缺省，A股 smallFreeCapLiqEtf / 美股 spx / **港股无缺省必须显式写**；不在对照列表里会自动补算并落 nav_bench_<key>.csv）。【不可调参】。取值口径：smallFreeCapLiq / smallFreeCapLiqEtf / smallCap / smallCapEtf / smallCap500 / smallCap500Etf / hs300 / zz500 / zz1000 / zz2000 / spx / sz50 / cyb / kc50 / hsi / hstech / null
+  # 类型：str（可空 null）。取值：cyb / hs300 / hsi / hstech / kc50 / smallCap / smallCap500 / smallCap500Etf / smallCapEtf / smallFreeCap1k / smallFreeCap1kEtf / smallFreeCap2k / smallFreeCap2kEtf / smallFreeCap500 / smallFreeCap500Etf / smallFreeCapLiq / smallFreeCapLiqEtf / spx / sz50 / zz1000 / zz2000 / zz500 / null。缺省：null（按市场缺省：A 股 smallFreeCapLiqEtf / 美股 spx；港股没有缺省，null 会直接报错）。【不可调参】
+  primary_benchmark: null
+  # 类型：str。取值：rebalance / scale_returns。缺省：rebalance。【不可调参】
+  position_mode: rebalance
+  # 空目标语义：目标权重被算成**全 0** 时怎么处理（择时 pos=0 想真降仓而不是冻结名单，必须写 liquidate）。
+  #   只对「当日目标行为空」生效，不是每个调仓日都清仓。
+  # 【不可调参】。取值口径：noop / liquidate（noop=保持持仓 / liquidate=全部平仓）
+  #   只在 position_mode=rebalance 下有效——scale_returns 是收益乘数口径、不经过目标权重，写 liquidate 当场报错；
+  #   缺省取 `src/backtest/spec.py::EMPTY_TARGET_CHOICES` 首值。
+  # 类型：str。取值：noop / liquidate。缺省：noop。【不可调参】
+  empty_target: noop
+  #   next_open（缺省）= 周期末收盘出信号、**次日开盘**成交（A 股可执行的唯一口径）；
+  #   same_close = **信号日当天收盘**成交（执行日偏移 0）：这是回测的 MOC 假设，
+  #     实盘无法在盘中确知收盘价 → **禁止用于 predict/**（换仓判定会 SystemExit），
+  #     且与 next_open 的当日收益归属不同（全天旧仓 vs 隔夜旧仓+日内新仓），切档即改净值；
+  #   breakout_close = 次日收盘成交；intraday = 次日盘中触发价（需 fill_px/prev_close 面板）。
+  #   偏移真身 `src/backtest/spec.py::EXEC_OFFSET`（0=same_close，其余=1）。
+  # 类型：int。取值：next_open / same_close / breakout_close / intraday。缺省：next_open。【不可调参】
+  fill_at: next_open
+  # 择时对象（信号绑哪条指数）。【可调参】。
+  #   官方宽基（有 OHLCV，全部因子可用）：hs300 / zz500 / zz1000 / zz2000（A 股）
+  #     / sz50 / cyb / kc50（2026-11-18 追加；科创50 2020-07 才发布，5 年窗只剩 3 年样本）
+  #     / spx（美股）/ hsi / hstech（2026-11-18 追加：港股，日线东财、PE 走 hk_index_valuation）；
+  #   自建指数（2026-11-04 起；**只有 close**，依赖 high/low 的因子如 range_pos 会被拒）：
+  #   smallFreeCapLiq / smallFreeCapLiqEtf / smallCap / smallCapEtf / smallCap500 / smallCap500Etf；
+  #   ⚠️ 线上推理 predict.py 只装配 A 股官方指数日线的 close，strategy.json 写自建指数 / spx / 港股会当场报错；
+  #      A 股组合回测（s6_backtest/benchmark.py）同样只认 `TIMING_OHLCV_KEYS`（cn 官方宽基 7 个，不含 hk）。
+  # 取值口径：hs300 / zz500 / zz1000 / zz2000 / spx / sz50 / cyb / kc50 / hsi / hstech / smallFreeCapLiq / smallCap / smallCap500
+  # 类型：enum / 字符串（写数组 = 同质网格）。取值：cyb / hs300 / hsi / hstech / kc50 / smallCap / smallCap500 / smallFreeCap1k / smallFreeCap2k / smallFreeCap500 / smallFreeCapLiq / spx / sz50 / zz1000 / zz2000 / zz500（按市场过滤；模拟 ETF 不可作择时对象）。缺省：hs300。【可调参】
+  timing_bench: hs300
+  # 类型：bool。取值：true / false。缺省：false。【不可调参】
+  allow_leverage: false
+  # 杠杆与交易摩擦三键（`max_leverage` / `margin_rate` / `no_trade_band`）**都不写在模板**（2026-11-13）：
+  #   真身 `config/validation/backtest/engine.yaml::leverage`（券商/监管契约常量，**实验写了即未知字段**）。
+  #   `margin_rate` 按市场分档（cn 0.08 / us 0.078）；`no_trade_band` 恒 0.0（不再支持网格扫描）。
+
+# --------------------------------------------------------------------------- #
+# ⑥b validation：数据集划分与验证（2026-11-07 从 backtest 块迁出；2026-11-08 精简）
+# --------------------------------------------------------------------------- #
+# 执行顺序：**先按折几何滚出折外曲线 → 按 train/valid/test 三段算 IR → 按段 IR 打分**。
+# 三段的分工：`train` 参与选参（二分唯一依据）、`valid` 参与选参（三分主依据，**只由
+# `split.val_months` 决定是否存在**）、`test` **只出报告、永不参与选参**。
+# 二分/三分不再由比例字符串决定：`val_months: 0` = 二分，`val_months ≥ 1` = 三分。
+# 2026-11-16 起段长与步长的单位是**自然月**（旧 `*_years` 键已删除，写了即未知字段）。
+validation:
+  # **折月步长**（相邻两折的折月相差几个月）。【不可调参】。
+  # 类型：int。取值：正整数；`12` = 每年同一月滚（缺省）、`6` = 每半年一折、`24` = 隔年滚。
+  # 折月由数据轴派生：首个可跑折 = 轴起点月 + train + eval − 1，之后按步长推进（不写折月清单）。
+  fold_stride_months: 12
+  # **评估段角色**，必填。【不可调参】。
+  # 类型：str。取值：`valid`（训练期：评估段参与选参）/ `test`（终测：评估段只评估）。
+  eval_role: test
+  # 折几何（每折训练窗 + 评估窗各几个月，两段，都 ≥1）。【不可调参】。整数（月）
+  # ⚠️ 本模板服务指数/非 A 股选股载体：评估段 role=test（只看评估段、不回流选参），沿用 36/6 通用缺省。
+  split:
+    # 类型：int。取值：int ≥1（月）。缺省：36。【可调参】
+    train_months: 36
+    # 类型：int。取值：int ≥1（月）。缺省：**6**。【可调参】
+    eval_months: 6
+
+# --------------------------------------------------------------------------- #
+# ⑦ s7_report：报告标题与交付物 id
+# --------------------------------------------------------------------------- #
+report:
+  # 类型：str。取值：字符串（唯一决定报告文件名）。缺省：缺省取 stock_candidates.label。【不可调参】
+  # ⚠️ **不要写 `/`**：它会被当成路径分隔符，报告落成 `doc/报告_xxx（20/` 嵌套目录而不是 .html（2026-11-18 实测）。
+  title: "示例流水线报告"
+  # 类型：str。取值：字符串（交付物 id）。缺省：缺省由池 slug 派生。【不可调参】
+  strategy_id: example
+
+# --------------------------------------------------------------------------- #
+# 择时研究（2026-11-11 独立成顶层块；同时取代已下线的 timings.yaml）
+#   1 档启用 = 单跑；多档启用 = 滚动样本外选档（method=index 时等价原 timings.py）。
+#   档内四键 enabled / signal / params / bench；schema 真身 src/timings/block.py。
+# --------------------------------------------------------------------------- #
+strategy_timings:
+  # 择时档位列表（1 档启用 = 单跑；多档启用 = 滚动样本外选档）。【集合】。
+  # 类型：list<map>（每档四键）；缺省：无（必填；不择时就写一档 enabled: false）。
+  # 档位四键：
+  #   enabled  bool                      开关
+  #   signal   str（composite / levels / dual_ma / three_stage / expr） 信号名；null = 不择时
+  #   params   map                       信号参数（逐信号不同，见下方 params 段）
+  #   bench    str / null                该档择时绑哪条指数；null = 策略自身对象
+  items:
+    # 类型：bool。取值：true / false。缺省：false。【不可调参】
+    - enabled: false
+      # 类型：str（可空 null）。取值：composite / levels / dual_ma / three_stage / expr（null = 不择时）。缺省：null。【集合】
+      signal: null
+      # 信号参数容器（逐信号不同；标量写数组 = 展开成网格）。【集合】。
+      # 类型：map。取值：按 signal 的构造签名给全（见下方三组键）。缺省：{}（不择时档位可留空）。
+      # [signal=composite] 键：
+      #   factors        list<map>   [{factor: 因子id, factor_params: map, weight: float}]
+      #   factor_params  map         逐因子参数（通常写在 factors[i] 里）
+      #   weight         float       该因子权重（带符号；负 = 反向使用）
+      #   combine        str         weighted_mean（当前唯一）
+      #   weight_scheme  str         equal（主配置唯一；max_icir 只能由 method: index 逐折学完写死）
+      #   screen         map         {candidates: list<str>, norm_window: int} —— 因子池 + 七步筛选（与 factors 互斥）
+      #   sigmoid        map         {k: float, center: float}：仓位值 = 1/(1+exp(-k(x-center)))
+      #   linear         map         {cap_lo: float} 连续减仓（与 buckets 互斥）
+      #   norm_window    int         分位窗口（交易日）
+      #   buckets        list<map>   分档 [{lt: float, pos: float}, …, {pos: float}]（末档兜底）
+      #   default_pos    float       缺数据日仓位 [0,1]
+      # [signal=levels] 键：
+      #   norm_window    int         分位窗口（交易日）
+      #   default_pos    float       缺数据日仓位 [0,1]
+      #   levels         list<map>   冻结档位 [{pos: float, of: 布尔表达式}, …, {pos: float}]
+      #   rule_learn     map         学习块 {levels: list<float>, literal_grid: map, candidates: list<map>?}
+      #   min_hold_days  int         最小持有天数（换手刹车，≥1）
+      # [signal=dual_ma] 键（**五个全必填，代码不留缺省**；均线口径见 src/timings/s5_composite/signals.py::DualMaTiming）：
+      #   fast           int         快线窗口（交易日，≥2）
+      #   slow           int         慢线窗口（交易日，必须 > fast）
+      #   above_pos      float       快线在慢线上方时的仓位 [0,1]
+      #   below_pos      float       快线在慢线下方时的仓位 [0,1]
+      #   default_pos    float       预热期（均线未形成）/ 缺数据时的仓位 [0,1]
+      # [signal=expr] 键（**四个全必填**，2026-11-18 新增；语法与原文见 docs/03_策略研究/训练_指数择时.md §10「表达式择时」）：
+      #   vars           map    变量声明 {名字: {primitive: ma|realized_vol|new_week|pe_pct|lag, …}}
+      #                            · ma            {n: int, min_periods: int?}        简单均线（含 t 日收盘）
+      #                            · realized_vol  {n: int, annualize: int}          过去 n 日已实现波动（年化）
+      #                            · new_week      {}                                该交易日所在 ISO 周 ≠ 上一交易日
+      #                            · pe_pct        {window_years: int | window_obs: int, min_obs: int, column: str}
+      #                                            估值分位；港股周频用 window_years（自然年窗），A 股日频用 window_obs
+      #                            · lag           {of: 变量名, fill: float}          上一期值（**只允许 1 期**，fill 必填）
+      #   derived        map    派生量 {名字: 表达式}，按 YAML 顺序求值，可引用前面所有名字
+      #   expr           str    最终仓位表达式（0~1；**允许连续值**，结果统一 clip(0,1)）
+      #   default_pos    float  预热 / 缺数据 / 表达式给 NaN 时的仓位 [0,1]
+      #   语法白名单：数字/True/False、已声明变量、+ - * /、> >= < <= == !=、and or not、a if c else b、
+      #               括号、min/max/abs；**禁止** ** // % 位运算 比较链 属性访问 下标 lambda 推导式 f-string 其它调用
+      #   例（锁存状态机）：
+      #     vars: {pe: {primitive: pe_pct, window_years: 5, min_obs: 250, column: pe_ttm},
+      #            ma250: {primitive: ma, n: 250},
+      #            pos_prev: {primitive: lag, of: pos, fill: 0.0}}
+      #     expr: "1.0 if pe < 0.10 else (1.0 if (pos_prev == 1.0 and not (pe > 0.50 and close < ma250)) else 0.0)"
+      #   例（连续缩放）：vars: {vol20: {primitive: realized_vol, n: 20, annualize: 252}} / expr: "min(1.0, 0.15 / vol20)"
+      # [signal=three_stage] 键（**六个子块全必填、子块内键集恰好相等**；研报《微盘股择时》三段式，
+      #   独立实现于 src/timings/three_stage/，**不进因子池 / 分位 / 七步筛选**）：
+      #   anchor       map   趋势锚；**二值 / 三档两种模式互斥**（2026-11-17）：
+      #                      · 二值：hysteresis ≥0（0 = 无滞回，逐位等价旧口径）、mid_dev/exit_dev/mid_pos 写 null
+      #                      · 三档：hysteresis 写 null、mid_dev > exit_dev、below_pos < mid_pos < above_pos
+      #                      键 ma_window / above_pos / below_pos / hysteresis / mid_dev / exit_dev / mid_pos
+      #   bottom       map   普通底部（null = 关闭该层）；键 lookback / dd_window / dd_max /
+      #                      ma_dist_max / rsi_window / rsi_max / flow_breadth_min /
+      #                      flow_improve_window / flow_improve_min / main_net_min /
+      #                      main_net_inclusive / confirm_high_days_strict /
+      #                      confirm_high_days_agile / hold_days
+      #   crisis       map   危机型底部（null = 关闭）；键 window / drop_days / drop_max /
+      #                      atr_window / atr_lag / atr_expand_min / atr_mode（ohlc / c2c）/
+      #                      dd_window / dd_max / ma_dist_max / rsi_window / rsi_max /
+      #                      flow_breadth_min / flow_improve_window / flow_improve_min /
+      #                      main_net_min / main_net_inclusive / day_gain_min / hold_days
+      #   top          map   顶部退出（null = 关闭）；**两种模式互斥**（2026-11-17）：
+      #                      · mode: decay（研报原口径）：high_window / diffusion_high /
+      #                        decay_window / decay_max / flow_weaken_window 必填，diffusion_ma_window 写 null
+      #                      · mode: right_side（右侧确认）：diffusion_ma_window 必填（如 20），
+      #                        上面五个 decay 键写 null；条件 = 扩散跌破自身均线 且 收盘跌破趋势锚均线
+      #                      键 mode / high_window / diffusion_high / decay_window / decay_max /
+      #                      flow_weaken_window / diffusion_ma_window / exit_days
+      #   style_gate   map   大小盘风格开关（null = 不开，固定用 5 日高）；键 peer / gap_window / ma_window
+      #   default_pos  float 缺数据日仓位 [0,1]
+      params: {}
+      # 类型：str（可空 null）。取值：cyb / hs300 / hsi / hstech / kc50 / smallCap / smallCap500 / smallFreeCap1k / smallFreeCap2k / smallFreeCap500 / smallFreeCapLiq / spx / sz50 / zz1000 / zz2000 / zz500 / null。缺省：null（= 策略自身对象）。【不可调参】
+      bench: null
+    # 多因子合成示例（等权 2 因子 → sigmoid → 0.5 阈值取整；分档只认仓位值）
+    # 类型：bool。取值：true / false。缺省：false。【不可调参】
+    - enabled: true
+      # 类型：str（可空 null）。取值：composite / levels / dual_ma / three_stage / expr（null = 不择时）。缺省：null。【集合】
+      signal: composite
+      # 信号参数（逐档按 signal 填，键见首个档位的 params 段）。【集合】
+      # 类型：map。取值：见首个档位 params 段。缺省：{}。
+      params: {factors: [{factor: boll_width, factor_params: {window: 20, k: 2.0}, weight: 1.0}, {factor: kdj, factor_params: {n: 9, k_smooth: 3, d_smooth: 3}, weight: 1.0}], combine: weighted_mean, weight_scheme: equal, sigmoid: {k: 8.0, center: 0.5}, norm_window: 252, buckets: [{lt: 0.5, pos: 0.0}, {pos: 1.0}], default_pos: 1.0}
+    # 连续减仓示例（**宽度健康度 → 线性降仓**，2026-11-07）：不含 buckets，仓位恒定斜率
+    # 语义：pos = 0.3 + 0.7 ×「宽度健康度在近 252 日的分位」→ 最差 30% 仓、最好 100% 仓
+    # 类型：bool。取值：true / false。缺省：false。【不可调参】
+    - enabled: false
+      # 类型：str（可空 null）。取值：composite / levels / dual_ma / three_stage / expr（null = 不择时）。缺省：null。【集合】
+      signal: composite
+      # 信号参数（逐档按 signal 填，键见首个档位的 params 段）。【集合】
+      # 类型：map。取值：见首个档位 params 段。缺省：{}。
+      params: {factors: [{factor: breadth_health, factor_params: {ma_window: 20, window: 5}, weight: 1.0}], combine: weighted_mean, weight_scheme: equal, norm_window: 252, linear: {cap_lo: 0.3}, default_pos: 1.0}
+    # 多档位布尔规则 · **冻结写法**（主配置只允许这种）：两档减仓 + 满仓兜底
+    # 语义：首档命中即取该档仓位；所有档都不命中取末档；档位条件遇 NaN 当日落 default_pos
+    # 类型：bool。取值：true / false。缺省：false。【不可调参】
+    - enabled: false
+      # 类型：str（可空 null）。取值：composite / levels / dual_ma / three_stage / expr（null = 不择时）。缺省：null。【集合】
+      signal: levels
+      # 信号参数（逐档按 signal 填，键见首个档位的 params 段）。【集合】
+      # 类型：map。取值：见首个档位 params 段。缺省：{}。
+      params: {norm_window: 252, default_pos: 1.0, levels: [{pos: 0.0, of: {op: and, of: [{op: cmp, cmp: lt, cut: 0.10, of: {op: factor, factor: drawdown, factor_params: {window: 250}}}, {op: cmp, cmp: lt, cut: 0.20, of: {op: factor, factor: macro_score, factor_params: {lookback: 60}}}]}}, {pos: 0.5, of: {op: cmp, cmp: lt, cut: 0.30, of: {op: factor, factor: drawdown, factor_params: {window: 250}}}}, {pos: 1.0}]}
+    # 多档位布尔规则 · **学习写法**（只在 `method: index` 的逐折链路里学；主配置请用上面的冻结写法）
+    # 类型：bool。取值：true / false。缺省：false。【不可调参】
+    - enabled: false
+      # 类型：str（可空 null）。取值：composite / levels / dual_ma / three_stage / expr（null = 不择时）。缺省：null。【集合】
+      signal: levels
+      # 信号参数（逐档按 signal 填，键见首个档位的 params 段）。【集合】
+      # 类型：map。取值：见首个档位 params 段。缺省：{}。
+      params: {norm_window: 252, default_pos: 1.0, rule_learn: {levels: [0.0, 0.5, 1.0], literal_grid: {cmp: [lt], thresholds: [0.10, 0.30]}}}
+    # 双均线示例（2026-11-12）：MA(20) 在 MA(200) 上方 → 满仓、下方 → 空仓；
+    # 预热期（均线未形成）落 default_pos=1.0（= 先当满仓，不做无信息空仓）。
+    # 与 `composite + factors: [ma_dev_ts]` **不等价**：那边先把 (ma_fast−ma_slow)/ma_slow 换成
+    # 滚动分位、再在 0.5 分位处分档；dual_ma 直接比较两条均线本身，不经过任何分位/筛选。
+    # 类型：bool。取值：true / false。缺省：false。【不可调参】
+    - enabled: false
+      # 类型：str（可空 null）。取值：composite / levels / dual_ma / three_stage / expr（null = 不择时）。缺省：null。【集合】
+      signal: dual_ma
+      # 信号参数（逐档按 signal 填，键见首个档位的 params 段）。【集合】
+      # 类型：map。取值：见首个档位 params 段。缺省：{}。
+      params: {fast: 20, slow: 200, above_pos: 1.0, below_pos: 0.0, default_pos: 1.0}
+    # 三段式择时示例（2026-11-17）：研报《微盘股择时》的**独立档**，与多因子择时零耦合
+    #   ——不进因子池 / 不做滚动分位 / 不跑七步筛选。三层优先级（高→低）：
+    #   ① 底部启动确认（普通 + 危机型）触发后锁定 hold_days 日，期间忽略新信号；
+    #   ② 顶部风险退出触发后锁定空仓 exit_days 日；
+    #   ③ 其余时间按「收盘 > MA(ma_window) 满仓 / ≤ 空仓」的趋势锚。
+    #   逐层消融：把 bottom / crisis / top 写成 null 即可（三块全 null = 仅趋势锚，会打一条告警）。
+    #   依赖数据（缺则信号内硬失败并给补数命令）：载体 OHLCV（危机型 ATR 走 atr_mode）、
+    #   宽度三列 above_ma15 / flow_breadth / main_net_ratio（python scripts/fetch.py breadth-daily）、
+    #   大端指数 style_gate.peer（大小盘风格开关，走 ctx.index_close）。
+    # 类型：bool。取值：true / false。缺省：false。【不可调参】
+    - enabled: false
+      # 类型：str（可空 null）。取值：composite / levels / dual_ma / three_stage / expr（null = 不择时）。缺省：null。【集合】
+      signal: three_stage
+      # 信号参数（逐档按 signal 填，键见首个档位的 params 段）。【集合】
+      # 类型：map。取值：见首个档位 params 段。缺省：{}。
+      params: {anchor: {ma_window: 15, above_pos: 1.0, below_pos: 0.0, hysteresis: 0.02, mid_dev: null, exit_dev: null, mid_pos: null}, bottom: {lookback: 10, dd_window: 60, dd_max: -0.10, ma_dist_max: -3.0, rsi_window: 7, rsi_max: 45.0, flow_breadth_min: 0.40, flow_improve_window: 5, flow_improve_min: 0.05, main_net_min: 0.0, main_net_inclusive: false, confirm_high_days_strict: 5, confirm_high_days_agile: 3, hold_days: 20}, crisis: {window: 10, drop_days: 5, drop_max: -0.10, atr_window: 20, atr_lag: 5, atr_expand_min: 0.20, atr_mode: ohlc, dd_window: 60, dd_max: -0.20, ma_dist_max: -20.0, rsi_window: 7, rsi_max: 30.0, flow_breadth_min: 0.40, flow_improve_window: 5, flow_improve_min: 0.05, main_net_min: 0.0, main_net_inclusive: true, day_gain_min: 0.03, hold_days: 20}, top: {mode: right_side, high_window: null, diffusion_high: null, decay_window: null, decay_max: null, flow_weaken_window: null, diffusion_ma_window: 20, exit_days: 10}, style_gate: {peer: hs300, gap_window: 20, ma_window: 5}, default_pos: 1.0}
+    # 三档写法（治「不确定期被迫全空」）：hysteresis 写 null、给 mid_dev / exit_dev / mid_pos
+    #   anchor: {ma_window: 15, above_pos: 1.0, below_pos: 0.0, hysteresis: null, mid_dev: 0.01, exit_dev: -0.03, mid_pos: 0.5}
+    # 顶部原口径写法（研报 decay，已否证在 smallFreeCapLiq 上为负贡献）：mode: decay + diffusion_ma_window: null
+

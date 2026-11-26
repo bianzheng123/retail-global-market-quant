@@ -1,0 +1,69 @@
+# ============================================================================= #
+# CLI 用例的最小可用 train.yaml（**样例，不是实验**）
+#
+# 用途：给 `python test/cli/case_*.py` 当输入，验证「入口能解析参数 → 派发到正确的
+#      库函数」，**不跑真计算**（真跑会写 data/ 与几个 G 的面板）。
+# 被谁引用：`test/cli/case_train.py`（--config 路径解析）、
+#           `test/cli/case_report.py` / `case_macro_diagnostics.py`（TrainSpec 缺省目录）、
+#           `test/cli/case_samples.py`（断言本文件真能被 `load_train_spec()` 解析）。
+# 缺字段会怎样：`adapter._validate_blocks` 对**未知字段**硬报错（字段字典见
+#          `experiment/keep/train_template/equity_selection/`）；`stock_candidates` 缺 `market`
+#          或 `boards` 都会被 `parse_pool_spec` 拒绝。改这里请顺手跑 `case_samples.py`。
+# 可改什么：`out:` 指到 `test/cli/samples/_out/`，别指向真实实验目录。
+# ============================================================================= #
+name: cli_sample
+out: test/cli/samples/_out/result
+
+# A 股候选池 = 自建指数引用（2026-11-13 用户定稿）：池字段唯一真身
+# config/benchmark/custom/smallFreeCapLiq.yaml（boards=main+gem、剔 ST、剔次新 60、市值<25亿+均额<5000万）。
+# `start` 由本文件声明（`kind: pool` 必填），抓数窗口 = 它回溯 1 年并取整到年初；`start` 不取指数定义值。
+stock_candidates: {kind: pool, collection: smallFreeCapLiq, start: "20200102", end: "20240131"}
+
+strategy_equity_selection:
+  method: multifactor
+  # 选股逻辑（2026-11-11 从顶层移入 stock_selection）：因子筛选本身就是策略的一部分。
+  # 四个子块的名字与字段逐字不变，只多一层缩进（旧顶层写法加载即报错）。
+  para:
+    preprocess:
+      candidates: [small_cap_total_mv, book_to_price_ln]
+      freq: daily
+      freq_mode: hold
+      # 预处理口径不写在这里：真身 `config/equity_selection/multifactor/train.yaml`（写了即报错）
+    single_filter:
+      workers: 1
+      predict_days: 1
+      split_ratio: 0.7
+      select_mode: fama_macbeth_filter
+    group_filter:
+      max_factors: 10            # 必填（无代码缺省）
+      # 阈值（相关/VIF/min_inc_t）已迁到 config/equity_selection/multifactor/train.yaml（2026-11-03）
+    composite:
+      factors: null
+      weight_schema: equal
+      # regression_window 不写在这里：真身 `config/equity_selection/multifactor/train.yaml`
+      split_ratio: 0.7
+      walk_forward: true
+  rebalance_frequency: monthly
+  n_holdings: 10
+  holding_weight: equal
+  position_cap: null
+
+backtest:
+  cost: 0.002
+  benchmark_pool: [smallFreeCapLiq]
+
+# 数据集划分与验证（2026-11-07 从 backtest 块迁出；2026-11-15 起折数只由步长派生）
+validation:
+  fold_stride_months: 12
+  eval_role: valid
+  split:
+    train_months: 60
+    eval_months: 12
+
+report:
+  title: "CLI 样例报告"
+  strategy_id: cli_sample
+
+strategy_timings:
+  items:
+    - enabled: false

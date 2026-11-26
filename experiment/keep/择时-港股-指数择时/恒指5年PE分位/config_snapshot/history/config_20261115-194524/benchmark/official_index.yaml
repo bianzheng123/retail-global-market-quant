@@ -1,0 +1,63 @@
+# ============================================================================= #
+# 官方指数（对照基准）—— **唯一真身**（2026-11-12 从 pool.yaml / 代码内表迁入）
+# ============================================================================= #
+# 「官方指数」= 指数公司（中证/沪深/标普）发布的指数。本项目**只抓它的指数日线**，
+# 不落盘任何成分股、也不按成分重建（2026-11-12 用户决议）：本层没有成分数据，
+# `idx.members()` 恒返回 {}。所以下面任何字段都**不是**成分股清单。
+#
+# 每项只有四个键（2026-11-13 精简；其余数据契约由代码按 market 派生）：
+#   key      注册表 key（`backtest.benchmark_pool` / `backtest.timing_bench` 的取值）
+#   label    中文展示名（报告与结果 json 用）
+#   market   cn / us / hk —— 决定「进哪个市场的可选值」与用哪套数据契约
+#   codes    **指数日线文件的代码**（不是成分股！），写多个 = 按序探测
+#            A 股 → data/kline/ashare_daily_index/{code}.parquet
+#            美股 → data/kline/us_daily_index/{code}.parquet
+#            港股 → data/kline/hk_index_daily/{code}.parquet   （code = HSI / HSTECH）
+#            例：hs300 本机 tushare 只给深交所镜像 399300.SZ，另一个候选 000300.SH 作兜底。
+#
+# 不再写在这里的四项（真身 src/benchmark/official/index_spec.py::MARKET_DATA）：
+#   cn → path_const=INDEX_DAILY_DIR · path_template={code}.parquet
+#        interface=tushare.index_daily（data/sources/tushare/index_daily.py 落盘）
+#        fetch_cmd=python scripts/fetch.py index --task daily --codes <code>
+#   us → path_const=US_INDEX_DIR · path_template={code}.parquet
+#        interface=新浪 US_MinKService.getDailyK（data/sources/sina/us_index.py 落盘）
+#        fetch_cmd=python scripts/fetch.py us-index --codes <code>
+#   hk → path_const=HK_INDEX_DIR · path_template={code}.parquet
+#        interface=akshare.stock_hk_index_daily_em（data/sources/akshare/hk_index.py 落盘）
+#        fetch_cmd=python scripts/fetch.py hk-index --codes <code>
+# 手工补数就用上面三条命令（存在即跳过，不抓成分股）。
+# ⚠️ 写回旧键（candidates / path_const / path_template / interface / note / fetch_cmd）
+#    会直接报「未知键」——它们要么改了名（candidates → codes），要么已由 market 派生。
+#
+# 参与规则（2026-11-13 起**写死在代码里**，本文件没有开关字段）：
+#   本表每一条都**自动**进 `backtest.benchmark_pool` 的可选值，也**自动**可作
+#   `backtest.timing_bench`（官方指数都有完整 OHLCV）；顺序 = 本列表顺序，派生在
+#   `src/benchmark/registry.py`；可选值再按 `market` 过滤到实验市场
+#   （A 股实验看不到 spx/hsi/hstech，美股实验只有 spx，港股实验只有 hsi/hstech）。
+#   ⚠️ `TIMING_OHLCV_KEYS`（A 股组合择时 + 线上 predict 的可选值）**只取 market=cn**，
+#      港股条目不会渗进 A 股链路；`PRIMARY_BENCHMARK_DEFAULTS` 也没有 hk 缺省，
+#      所以港股实验必须在 train.yaml 显式写 `primary_benchmark`。
+#   逐指数口径备注（如「沪深300 本机只有深交所镜像」「spx 的 amount 只到 2021」）
+#   写在 `index_spec.py::NOTES`，报告与报错文案照常展示。
+#
+# 新增一条官方指数：在下面加一行 key/label/market/codes 即可（换新市场才需要改
+#   `index_spec.py::MARKET_DATA` 与 `src/data/store/paths.py` 的路径常量）。
+# ============================================================================= #
+
+indices:
+  - {key: hs300,  label: 沪深300,     market: cn, codes: ["399300.SZ", "000300.SH"]}
+  - {key: zz500,  label: 中证500,     market: cn, codes: ["000905.SH"]}
+  - {key: zz1000, label: 中证1000,    market: cn, codes: ["000852.SH"]}
+  - {key: zz2000, label: 中证2000,    market: cn, codes: ["932000.CSI"]}
+  - {key: spx,    label: 标普500指数, market: us, codes: ["spx"]}
+  # ---- 2026-11-18 追加：A 股补三条宽基（指数择时九档并入的载体）----
+  # 上证50 的 000016.SH 同时是 IH 股指期货基差的现货（futures_basis），本处只作指数日线。
+  # 科创50 2020-07 才发布 → 5 年分位窗满额后只剩 3 年样本，任何结论都标「残样本」。
+  - {key: sz50,   label: 上证50,      market: cn, codes: ["000016.SH"]}
+  - {key: cyb,    label: 创业板指,    market: cn, codes: ["399006.SZ"]}
+  - {key: kc50,   label: 科创50,      market: cn, codes: ["000688.SH"]}
+  # ---- 2026-11-18 追加：港股两条（market: hk 是本文件第一个非 cn/us 市场）----
+  # 数据契约见 index_spec.py::MARKET_DATA["hk"]：日线东财、PE 走 hk_index_valuation。
+  # 恒指超长样本用乐咕月度静态 PE（1973-05 起），与蛋卷周频 TTM 不可混说（NOTES::hsi）。
+  - {key: hsi,    label: 恒生指数,    market: hk, codes: ["HSI"]}
+  - {key: hstech, label: 恒生科技,    market: hk, codes: ["HSTECH"]}

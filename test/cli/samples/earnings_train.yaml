@@ -1,0 +1,53 @@
+# ============================================================================= #
+# 财报事件时机策略的最小可用 train.yaml（**样例，不是实验**）
+#
+# 用途：给 `python test/cli/case_samples.py` 验证「`--config` 能被
+#      `equity_selection/earnings_event/config_view.py::load_spec()` 解析」，并给
+#      `python test/cli/case_train.py` 当参数输入（真跑回测会读行情，用例里已 mock）。
+# 被谁引用：case_train.py（财报分支分派）/ case_samples.py / test_requirements.py。
+#
+# 【结构】2026-11-11 起与多因子 train.yaml 同构：顶层只有 name/out + 五块，
+#      候选股写 `stock_candidates`（market + boards + topk），不再有顶层 market / pool.primitives；
+#      **选股逻辑在 `strategy.stock_selection`**（events / rank / confirm / cash；
+#      原顶层 `screen` 已删除，`strategy.cash` 已移入该块）。
+# 缺字段会怎样：`load_spec()` 会把 `DEFAULTS` 深合并进来，所以只写想覆盖的键即可；
+#      **块内未知键一律硬报错**（合法键 = `spec.py::DEFAULTS` 各块的键集）。
+# 注意：块间一致性（如 boards 短名是否属于该市场）由 `spec.validate()` 把关；
+#      本用例只断言 load_spec / config_spec 的分派与取值。
+# ============================================================================= #
+name: cli_sample_earnings
+
+stock_candidates:
+  kind: pool
+  market: us
+  boards: [all]                     # 本市场全部板块（短名解析走 data.contract.board）
+  topk: {field: total_mv, n: 30, order: desc}   # 按 t-1 总市值取前 30（逐日重算；样例值）
+  start: "20200102"
+  end: "now"
+  label: "样例池（仅用于 CLI 用例）"
+
+strategy_equity_selection:
+  method: earnings_trend
+  para:
+    # events 必须显式写：它是「这条线是财报事件线」的判据（train.py / requirements.config_spec 都看它）
+    events: {source: earnings_us, anchor: earn_date}
+    confirm: {rule: close_above_ma, ma_window: 50, observe_window: 20}
+  rebalance_frequency: weekly
+  n_holdings: 5
+  holding_weight: equal
+  stop_loss: {enabled: true, mode: fixed_pct, fixed_pct: 0.1}
+
+backtest:
+  # 美股只认富途按笔口径（扁平 cost 只对 A 股生效，写了会报错）
+  us_cost: {broker: futu, slippage_bps: 2.0}
+  account_size: 100000
+
+report:
+  title: "CLI 样例（财报时机）"
+
+strategy_timings:
+  items:
+    - enabled: false
+      signal: null
+      params: {}
+      bench: null

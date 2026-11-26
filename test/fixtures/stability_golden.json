@@ -1,0 +1,993 @@
+{
+  "meta": {
+    "note": "旧实现 screen_stability 的冻结结果，供重构后逐值等价验收；勿手改",
+    "seed": 20261107,
+    "n_days": 1200,
+    "factors": [
+      "steady_ok",
+      "rev_year_2012",
+      "weak_insig",
+      "weak_all_soft",
+      "weak_soft_short",
+      "flip_tail",
+      "half_nan",
+      "short_40"
+    ],
+    "regimes": [
+      [
+        "bull",
+        "20100104",
+        "20100630"
+      ],
+      [
+        "bear",
+        "20100701",
+        "20101231"
+      ],
+      [
+        "bull",
+        "20110104",
+        "20111230"
+      ],
+      [
+        "bear",
+        "20120104",
+        "20120629"
+      ],
+      [
+        "bull",
+        "20120702",
+        "20131231"
+      ],
+      [
+        "shock",
+        "20140102",
+        "20140110"
+      ]
+    ],
+    "years": [
+      "2010",
+      "2011",
+      "2012",
+      "2013",
+      "2014"
+    ],
+    "criteria": {
+      "min_n": 30,
+      "min_seg_days": 60,
+      "min_seg_periods": 1,
+      "stability_nw_t": 2.0,
+      "roll_window": 244,
+      "roll_min_periods": 150,
+      "fail_streak": 3,
+      "insig_tol_ratio": 0.25,
+      "predict_days": 1
+    }
+  },
+  "out": [
+    {
+      "factor_id": "steady_ok",
+      "pass": true,
+      "insig_regime_ratio": 0.0,
+      "insig_year_ratio": 0.0,
+      "year_pos_ratio": 1.0,
+      "reverse_regime_ratio": 0.0,
+      "reverse_year_ratio": 0.0,
+      "n_regime_tested": 5,
+      "n_year_tested": 5,
+      "n_regime_reverse": 0,
+      "n_year_reverse": 0,
+      "warn": "",
+      "reason": ""
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "pass": false,
+      "insig_regime_ratio": 0.2,
+      "insig_year_ratio": 0.0,
+      "year_pos_ratio": 0.8,
+      "reverse_regime_ratio": 0.2,
+      "reverse_year_ratio": 0.2,
+      "n_regime_tested": 5,
+      "n_year_tested": 5,
+      "n_regime_reverse": 1,
+      "n_year_reverse": 1,
+      "warn": "",
+      "reason": "反号行情段占比 20%（1/5）> 上限 0%：bear(201201~201206)；反号年份占比 20%（1/5）> 上限 0%：2012；滚动IC连续318窗翻向（阈值3）"
+    },
+    {
+      "factor_id": "weak_insig",
+      "pass": false,
+      "insig_regime_ratio": 0.8,
+      "insig_year_ratio": 0.8,
+      "year_pos_ratio": 0.6,
+      "reverse_regime_ratio": 0.4,
+      "reverse_year_ratio": 0.4,
+      "n_regime_tested": 5,
+      "n_year_tested": 5,
+      "n_regime_reverse": 2,
+      "n_year_reverse": 2,
+      "warn": "",
+      "reason": "反号行情段占比 40%（2/5）> 上限 0%：bull(201001~201006)、bull(201101~201112)；反号年份占比 40%（2/5）> 上限 0%：2011、2013；滚动IC连续227窗翻向（阈值3）"
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "pass": false,
+      "insig_regime_ratio": 1.0,
+      "insig_year_ratio": 1.0,
+      "year_pos_ratio": 1.0,
+      "reverse_regime_ratio": 0.0,
+      "reverse_year_ratio": 0.0,
+      "n_regime_tested": 5,
+      "n_year_tested": 5,
+      "n_regime_reverse": 0,
+      "n_year_reverse": 0,
+      "warn": "",
+      "reason": "滚动IC连续34窗翻向（阈值3）"
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "pass": false,
+      "insig_regime_ratio": 1.0,
+      "insig_year_ratio": 1.0,
+      "year_pos_ratio": 1.0,
+      "reverse_regime_ratio": 0.0,
+      "reverse_year_ratio": 0.0,
+      "n_regime_tested": 1,
+      "n_year_tested": 1,
+      "n_regime_reverse": 0,
+      "n_year_reverse": 0,
+      "warn": "",
+      "reason": "不显著时段占比100%>容忍25%（1/1）；不显著年份占比100%>容忍25%（1/1）"
+    },
+    {
+      "factor_id": "flip_tail",
+      "pass": false,
+      "insig_regime_ratio": 0.2,
+      "insig_year_ratio": 0.0,
+      "year_pos_ratio": 0.6,
+      "reverse_regime_ratio": 0.2,
+      "reverse_year_ratio": 0.4,
+      "n_regime_tested": 5,
+      "n_year_tested": 5,
+      "n_regime_reverse": 1,
+      "n_year_reverse": 2,
+      "warn": "",
+      "reason": "反号行情段占比 20%（1/5）> 上限 0%：bull(201207~201312)；反号年份占比 40%（2/5）> 上限 0%：2013、2014；滚动IC连续257窗翻向（阈值3）"
+    },
+    {
+      "factor_id": "half_nan",
+      "pass": true,
+      "insig_regime_ratio": 0.0,
+      "insig_year_ratio": 0.0,
+      "year_pos_ratio": 1.0,
+      "reverse_regime_ratio": 0.0,
+      "reverse_year_ratio": 0.0,
+      "n_regime_tested": 1,
+      "n_year_tested": 3,
+      "n_regime_reverse": 0,
+      "n_year_reverse": 0,
+      "warn": "",
+      "reason": ""
+    },
+    {
+      "factor_id": "short_40",
+      "pass": true,
+      "insig_regime_ratio": 0.0,
+      "insig_year_ratio": 0.0,
+      "year_pos_ratio": 1.0,
+      "reverse_regime_ratio": 0.0,
+      "reverse_year_ratio": 0.0,
+      "n_regime_tested": 0,
+      "n_year_tested": 1,
+      "n_regime_reverse": 0,
+      "n_year_reverse": 0,
+      "warn": "行情维度未检验（0 段达标，见 skip_rows）",
+      "reason": ""
+    }
+  ],
+  "regime": [
+    {
+      "factor_id": "steady_ok",
+      "regime": "bull",
+      "start": "20100104",
+      "end": "20100630",
+      "n": 128,
+      "ic_mean": 0.035561,
+      "nw_t": 5.745,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "steady_ok",
+      "regime": "bear",
+      "start": "20100701",
+      "end": "20101231",
+      "n": 132,
+      "ic_mean": 0.038164,
+      "nw_t": 5.702,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "steady_ok",
+      "regime": "bull",
+      "start": "20110104",
+      "end": "20111230",
+      "n": 259,
+      "ic_mean": 0.022877,
+      "nw_t": 4.251,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "steady_ok",
+      "regime": "bear",
+      "start": "20120104",
+      "end": "20120629",
+      "n": 128,
+      "ic_mean": 0.030751,
+      "nw_t": 4.389,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "steady_ok",
+      "regime": "bull",
+      "start": "20120702",
+      "end": "20131231",
+      "n": 392,
+      "ic_mean": 0.03078,
+      "nw_t": 7.959,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "regime": "bull",
+      "start": "20100104",
+      "end": "20100630",
+      "n": 128,
+      "ic_mean": 0.037628,
+      "nw_t": 7.615,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "regime": "bear",
+      "start": "20100701",
+      "end": "20101231",
+      "n": 132,
+      "ic_mean": 0.035773,
+      "nw_t": 4.514,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "regime": "bull",
+      "start": "20110104",
+      "end": "20111230",
+      "n": 259,
+      "ic_mean": 0.026887,
+      "nw_t": 4.726,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "regime": "bear",
+      "start": "20120104",
+      "end": "20120629",
+      "n": 128,
+      "ic_mean": -0.058605,
+      "nw_t": -8.537,
+      "same_sign": false,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "regime": "bull",
+      "start": "20120702",
+      "end": "20131231",
+      "n": 392,
+      "ic_mean": 0.007516,
+      "nw_t": 0.755,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_insig",
+      "regime": "bull",
+      "start": "20100104",
+      "end": "20100630",
+      "n": 128,
+      "ic_mean": -0.00441,
+      "nw_t": -0.913,
+      "same_sign": false,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_insig",
+      "regime": "bear",
+      "start": "20100701",
+      "end": "20101231",
+      "n": 132,
+      "ic_mean": 0.004305,
+      "nw_t": 0.416,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_insig",
+      "regime": "bull",
+      "start": "20110104",
+      "end": "20111230",
+      "n": 259,
+      "ic_mean": -0.000868,
+      "nw_t": -0.145,
+      "same_sign": false,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_insig",
+      "regime": "bear",
+      "start": "20120104",
+      "end": "20120629",
+      "n": 128,
+      "ic_mean": 0.016057,
+      "nw_t": 2.668,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "weak_insig",
+      "regime": "bull",
+      "start": "20120702",
+      "end": "20131231",
+      "n": 392,
+      "ic_mean": 0.000768,
+      "nw_t": 0.181,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "regime": "bull",
+      "start": "20100104",
+      "end": "20100630",
+      "n": 128,
+      "ic_mean": 0.004,
+      "nw_t": 0.34,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "regime": "bear",
+      "start": "20100701",
+      "end": "20101231",
+      "n": 132,
+      "ic_mean": 0.004,
+      "nw_t": 0.494,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "regime": "bull",
+      "start": "20110104",
+      "end": "20111230",
+      "n": 259,
+      "ic_mean": 0.004,
+      "nw_t": 0.553,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "regime": "bear",
+      "start": "20120104",
+      "end": "20120629",
+      "n": 128,
+      "ic_mean": 0.004,
+      "nw_t": 0.437,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "regime": "bull",
+      "start": "20120702",
+      "end": "20131231",
+      "n": 392,
+      "ic_mean": 0.004,
+      "nw_t": 0.887,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "regime": "bull",
+      "start": "20100104",
+      "end": "20100630",
+      "n": 128,
+      "ic_mean": 0.004,
+      "nw_t": 0.34,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "flip_tail",
+      "regime": "bull",
+      "start": "20100104",
+      "end": "20100630",
+      "n": 128,
+      "ic_mean": 0.02161,
+      "nw_t": 5.35,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "flip_tail",
+      "regime": "bear",
+      "start": "20100701",
+      "end": "20101231",
+      "n": 132,
+      "ic_mean": 0.03611,
+      "nw_t": 6.41,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "flip_tail",
+      "regime": "bull",
+      "start": "20110104",
+      "end": "20111230",
+      "n": 259,
+      "ic_mean": 0.027314,
+      "nw_t": 8.249,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "flip_tail",
+      "regime": "bear",
+      "start": "20120104",
+      "end": "20120629",
+      "n": 128,
+      "ic_mean": 0.02725,
+      "nw_t": 4.275,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "flip_tail",
+      "regime": "bull",
+      "start": "20120702",
+      "end": "20131231",
+      "n": 392,
+      "ic_mean": -0.014936,
+      "nw_t": -1.2,
+      "same_sign": false,
+      "significant": false
+    },
+    {
+      "factor_id": "half_nan",
+      "regime": "bull",
+      "start": "20120702",
+      "end": "20131231",
+      "n": 392,
+      "ic_mean": 0.02661,
+      "nw_t": 8.794,
+      "same_sign": true,
+      "significant": true
+    }
+  ],
+  "year": [
+    {
+      "factor_id": "steady_ok",
+      "year": "2010",
+      "n": 260,
+      "ic_mean": 0.036882,
+      "nw_t": 7.797,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "steady_ok",
+      "year": "2011",
+      "n": 260,
+      "ic_mean": 0.022933,
+      "nw_t": 4.27,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "steady_ok",
+      "year": "2012",
+      "n": 261,
+      "ic_mean": 0.033926,
+      "nw_t": 6.767,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "steady_ok",
+      "year": "2013",
+      "n": 261,
+      "ic_mean": 0.027825,
+      "nw_t": 6.387,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "steady_ok",
+      "year": "2014",
+      "n": 158,
+      "ic_mean": 0.024106,
+      "nw_t": 4.599,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "year": "2010",
+      "n": 260,
+      "ic_mean": 0.036686,
+      "nw_t": 7.595,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "year": "2011",
+      "n": 260,
+      "ic_mean": 0.026665,
+      "nw_t": 4.639,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "year": "2012",
+      "n": 261,
+      "ic_mean": -0.05385,
+      "nw_t": -10.655,
+      "same_sign": false,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "year": "2013",
+      "n": 261,
+      "ic_mean": 0.035872,
+      "nw_t": 6.961,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "year": "2014",
+      "n": 158,
+      "ic_mean": 0.025258,
+      "nw_t": 3.637,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "weak_insig",
+      "year": "2010",
+      "n": 260,
+      "ic_mean": 1.5e-05,
+      "nw_t": 0.003,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_insig",
+      "year": "2011",
+      "n": 260,
+      "ic_mean": -0.000855,
+      "nw_t": -0.144,
+      "same_sign": false,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_insig",
+      "year": "2012",
+      "n": 261,
+      "ic_mean": 0.011109,
+      "nw_t": 2.075,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "weak_insig",
+      "year": "2013",
+      "n": 261,
+      "ic_mean": -0.002396,
+      "nw_t": -0.491,
+      "same_sign": false,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_insig",
+      "year": "2014",
+      "n": 158,
+      "ic_mean": 0.004146,
+      "nw_t": 0.685,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "year": "2010",
+      "n": 260,
+      "ic_mean": 0.004,
+      "nw_t": 0.562,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "year": "2011",
+      "n": 260,
+      "ic_mean": 0.00433,
+      "nw_t": 0.601,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "year": "2012",
+      "n": 261,
+      "ic_mean": 0.002194,
+      "nw_t": 0.367,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "year": "2013",
+      "n": 261,
+      "ic_mean": 0.006726,
+      "nw_t": 1.304,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "year": "2014",
+      "n": 158,
+      "ic_mean": 0.007829,
+      "nw_t": 1.206,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "year": "2010",
+      "n": 140,
+      "ic_mean": 0.003329,
+      "nw_t": 0.33,
+      "same_sign": true,
+      "significant": false
+    },
+    {
+      "factor_id": "flip_tail",
+      "year": "2010",
+      "n": 260,
+      "ic_mean": 0.028972,
+      "nw_t": 6.879,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "flip_tail",
+      "year": "2011",
+      "n": 260,
+      "ic_mean": 0.026916,
+      "nw_t": 7.868,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "flip_tail",
+      "year": "2012",
+      "n": 261,
+      "ic_mean": 0.027359,
+      "nw_t": 6.721,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "flip_tail",
+      "year": "2013",
+      "n": 261,
+      "ic_mean": -0.035976,
+      "nw_t": -2.338,
+      "same_sign": false,
+      "significant": true
+    },
+    {
+      "factor_id": "flip_tail",
+      "year": "2014",
+      "n": 158,
+      "ic_mean": -0.065521,
+      "nw_t": -14.271,
+      "same_sign": false,
+      "significant": true
+    },
+    {
+      "factor_id": "half_nan",
+      "year": "2012",
+      "n": 181,
+      "ic_mean": 0.02863,
+      "nw_t": 5.205,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "half_nan",
+      "year": "2013",
+      "n": 261,
+      "ic_mean": 0.02517,
+      "nw_t": 6.234,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "half_nan",
+      "year": "2014",
+      "n": 158,
+      "ic_mean": 0.038712,
+      "nw_t": 8.862,
+      "same_sign": true,
+      "significant": true
+    },
+    {
+      "factor_id": "short_40",
+      "year": "2010",
+      "n": 40,
+      "ic_mean": 0.036869,
+      "nw_t": 2.685,
+      "same_sign": true,
+      "significant": true
+    }
+  ],
+  "rolling": [
+    {
+      "factor_id": "steady_ok",
+      "n_windows": 1051,
+      "worst_opposite_streak": 0
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "n_windows": 1051,
+      "worst_opposite_streak": 318
+    },
+    {
+      "factor_id": "weak_insig",
+      "n_windows": 1051,
+      "worst_opposite_streak": 227
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "n_windows": 1051,
+      "worst_opposite_streak": 34
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "n_windows": 0,
+      "worst_opposite_streak": 0
+    },
+    {
+      "factor_id": "flip_tail",
+      "n_windows": 1051,
+      "worst_opposite_streak": 257
+    },
+    {
+      "factor_id": "half_nan",
+      "n_windows": 451,
+      "worst_opposite_streak": 0
+    },
+    {
+      "factor_id": "short_40",
+      "n_windows": 0,
+      "worst_opposite_streak": 0
+    }
+  ],
+  "skipped": [
+    {
+      "factor_id": "steady_ok",
+      "regime": "shock",
+      "start": "20140102",
+      "end": "20140110",
+      "n": 7,
+      "threshold": 60,
+      "reason": "有效IC 7 < 门槛 60"
+    },
+    {
+      "factor_id": "rev_year_2012",
+      "regime": "shock",
+      "start": "20140102",
+      "end": "20140110",
+      "n": 7,
+      "threshold": 60,
+      "reason": "有效IC 7 < 门槛 60"
+    },
+    {
+      "factor_id": "weak_insig",
+      "regime": "shock",
+      "start": "20140102",
+      "end": "20140110",
+      "n": 7,
+      "threshold": 60,
+      "reason": "有效IC 7 < 门槛 60"
+    },
+    {
+      "factor_id": "weak_all_soft",
+      "regime": "shock",
+      "start": "20140102",
+      "end": "20140110",
+      "n": 7,
+      "threshold": 60,
+      "reason": "有效IC 7 < 门槛 60"
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "regime": "bear",
+      "start": "20100701",
+      "end": "20101231",
+      "n": 12,
+      "threshold": 60,
+      "reason": "有效IC 12 < 门槛 60"
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "regime": "bull",
+      "start": "20110104",
+      "end": "20111230",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "regime": "bear",
+      "start": "20120104",
+      "end": "20120629",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "regime": "bull",
+      "start": "20120702",
+      "end": "20131231",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "weak_soft_short",
+      "regime": "shock",
+      "start": "20140102",
+      "end": "20140110",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "flip_tail",
+      "regime": "shock",
+      "start": "20140102",
+      "end": "20140110",
+      "n": 7,
+      "threshold": 60,
+      "reason": "有效IC 7 < 门槛 60"
+    },
+    {
+      "factor_id": "half_nan",
+      "regime": "bull",
+      "start": "20100104",
+      "end": "20100630",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "half_nan",
+      "regime": "bear",
+      "start": "20100701",
+      "end": "20101231",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "half_nan",
+      "regime": "bull",
+      "start": "20110104",
+      "end": "20111230",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "half_nan",
+      "regime": "bear",
+      "start": "20120104",
+      "end": "20120629",
+      "n": 50,
+      "threshold": 60,
+      "reason": "有效IC 50 < 门槛 60"
+    },
+    {
+      "factor_id": "half_nan",
+      "regime": "shock",
+      "start": "20140102",
+      "end": "20140110",
+      "n": 7,
+      "threshold": 60,
+      "reason": "有效IC 7 < 门槛 60"
+    },
+    {
+      "factor_id": "short_40",
+      "regime": "bull",
+      "start": "20100104",
+      "end": "20100630",
+      "n": 40,
+      "threshold": 60,
+      "reason": "有效IC 40 < 门槛 60"
+    },
+    {
+      "factor_id": "short_40",
+      "regime": "bear",
+      "start": "20100701",
+      "end": "20101231",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "short_40",
+      "regime": "bull",
+      "start": "20110104",
+      "end": "20111230",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "short_40",
+      "regime": "bear",
+      "start": "20120104",
+      "end": "20120629",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "short_40",
+      "regime": "bull",
+      "start": "20120702",
+      "end": "20131231",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    },
+    {
+      "factor_id": "short_40",
+      "regime": "shock",
+      "start": "20140102",
+      "end": "20140110",
+      "n": 0,
+      "threshold": 60,
+      "reason": "有效IC 0 < 门槛 60"
+    }
+  ]
+}

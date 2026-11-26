@@ -1,0 +1,168 @@
+# ============================================================================= #
+# 择时因子库 —— **唯一真身**（2026-11-05 起）
+# ============================================================================= #
+# 消费方：`src/timings/config/sets.py`（装载 → `load_sets()` / `expand_token()` /
+#         `validate_sets()`）→ `timings/s1_candidates/pool.py::expand_pool`。
+#
+# 引用方式与选股侧 `equity_selection/multifactor/config/factor_sets.yaml` 同形：
+#
+#   factors:
+#     candidates: [set:all]        # 或 [set:ohlcv]
+#     norm_window: 252             # 单值；不写则取库声明的 252
+#
+#   也允许与内联条目混写（内联条目仍可写参数数组，本文件的「禁数组」只约束库）：
+#     candidates: [set:ohlcv, {factor: nav_dd, factor_params: {window: 120}}]
+#
+# ---------------------------------------------------------------------------- #
+# 三条硬口径
+# ---------------------------------------------------------------------------- #
+# 1. **库只描述「因子空间」，不与择时对象绑定。**
+#    库名不带「官方宽基 / 自建指数」这类载体字样——能不能跑是载体的事：
+#    `timings/s2_preprocess/data.py::check_needs` 按候选实例的 `needs` 裁决，缺数据在开跑前
+#    `SystemExit` 并列出该对象可用的因子（`usable_factors`）。
+#    ⚠️ **门槛分两类，别把「自建指数」当成一律不能跑**：目标级只有 ① 量价列 ② `valuation`；
+#    宽度/拥挤度/期货/信用/利率/宏观是市场级数据，走**文件级**校验，只有 close 的自建指数照样能跑
+#    （实测 `lowliq`：66 个里 51 个可用；2026-11-17 新增 `macro_m1_ppi_gap` → 67 个里 52 个，见 `all` 库 note）。
+#
+# 2. **一个因子一组参数、分位窗口单值 → 候选实例数恒等于因子数。**
+#    历史上用「参数数组 × norm_window 数组」做网格，同一个因子会摊成多实例
+#    （`择时_小市值风格` 实测 47 组参数 × 3 窗口 = 141 实例）。这里不再这么做：
+#    参数只写一份、窗口只写一个，**哪些因子真正被用上，交给 s3/s4 七步筛选
+#    （①IC → ②稳定性 → ③分层 → ④换手 → ⑤共线 → ⑥增量 → ⑦折外）裁决**。
+#    需要参数网格做敏感性分析时，写内联 `candidates`，不要往本文件塞数组。
+#
+# 3. **只有两个库，口径是机械的、可校验的。**
+#    `all`   = `FACTOR_REGISTRY` 全量（当前 67 个）；
+#    `ohlcv` = `needs ⊆ PRICE_NEEDS`（open/high/low/close/vol/amount）的因子（当前 28 个）。
+#    `sets.py::validate_sets()` 会核对覆盖度：新增/改名/下线因子而本文件没跟上，
+#    `scripts/smoke.py` 直接报错。
+#
+# 参数取值口径：每个参数给**一个中周期代表值**（同算法不重复堆窗口）。改某个因子的
+# 参数就是改「这个库怎么用它」；不要在这里留空值，也不要写数组。
+# ============================================================================= #
+
+# --------------------------------------------------------------------------- #
+# 一、参数总表：因子 → 一组标量参数（**同一因子只在此处出现一次**）
+# --------------------------------------------------------------------------- #
+# 键集必须与 `@register(..., params=(...))` 的声明**恰好相等**（缺键/多键都报错）。
+# 无参数因子写成 `{}`（YAML 里写 `name: {}`）。
+params:
+  # ---- 趋势 ----
+  ma_dev:              {fast: 20, slow: 60}
+  # 绝对阈值型（2026-11-07 新增；不进滚动分位，需配 `norm: raw`）
+  ma_abs:              {window: 20, band: 0.0}
+  ma_slope:            {window: 60, lag: 5}
+  macd:                {fast: 12, slow: 26, signal: 9}
+  dmi:                 {window: 14}
+  adx:                 {window: 14}
+  boll_pos:            {window: 20, k: 2.0}
+  channel_breakout:    {window: 120}
+  # ---- 动量振荡 ----
+  momentum:            {window: 60}
+  long_momentum:       {window: 252, skip: 20}
+  rsi:                 {window: 14}
+  kdj:                 {n: 9, k_smooth: 3, d_smooth: 3}
+  williams_r:          {window: 14}
+  cci:                 {window: 20}
+  # ---- 波动率（方向已在因子内取负：波动越高越看空）----
+  vol:                 {window: 20}
+  vol_abs:             {window: 20, cap: 0.40}
+  vol_forecast:        {model: realized, rv_window: 20, fit_window: 252, refit_days: 20, min_obs: 120}
+  atr:                 {window: 14}
+  boll_width:          {window: 20, k: 2.0}
+  downside_vol:        {window: 60}
+  # ---- 位置回撤 ----
+  range_pos:           {window: 120}
+  drawdown:            {window: 120}
+  nav_dd:              {window: 120}                   # needs=nav：只有 close 的目标跑不了
+  # ---- 量能资金 ----
+  obv:                 {window: 20}
+  mfi:                 {window: 14}
+  volume_ratio:        {short: 5, long: 20}
+  pv_corr:             {window: 20}
+  # ---- 市场宽度（2026-11-06 起 breadth_daily 已是 4815 日全历史，不再是 442 天稀疏）----
+  adv_dec_ratio:       {window: 20}
+  above_ma_ratio:      {ma_window: 20, window: 20}
+  breadth_health:      {ma_window: 20, window: 5}
+  # 站上 ma_window 日均线占比的 lag 日变化量（a85d654 新增因子，当时漏登记本条 → screen 链路无法装载）
+  breadth_delta:       {ma_window: 20, lag: 20}
+  new_high_low:        {window: 20}
+  # ---- 微观结构（2026-11-06；走 breadth 通道，自建 close-only 指数同样可用）----
+  # 跌停/涨停家数占比：同步状态量。**window 就是平滑窗口**（`_smooth` 等权滑动均值）：
+  #   window=1 当日值 → 二值仓位日单边换手 0.283（④换手门槛 0.10 的 2.8 倍，必被拒）；
+  #   window=10 → 换手 0.061 达标、AR1 0.95，且两次踩踏日（2015-06-26 / 2024-02-05）的分位
+  #   在各窗口下都是 0.004（历史极端低位）→ **平滑不损崩盘识别力**，只去掉当日尖峰的换手。
+  limit_down_ratio:    {window: 10}
+  limit_up_ratio:      {window: 10}
+  # 换手热度：水平量，20 日均值压单日噪声（顶部 5.12% vs 常态 1~2%）
+  turnover_heat:       {window: 20}
+  # ---- 拥挤度 ----
+  amount_concentration: {window: 20}
+  smallcap_amount_share: {window: 20}
+  amount_hhi:          {window: 20}
+  adv_dec_amount_diff: {window: 20}
+  # ---- 股指期货（基差 + 会员净持仓；symbol ∈ IF/IC/IH/IM）----
+  basis_pct:           {symbol: IC, window: 20}
+  basis_mom:           {symbol: IC, lookback: 20}
+  fut_net_pos:         {symbol: IF, window: 20}
+  # ---- 信用利差 ----
+  credit_spread_mom:   {lookback: 20}
+  credit_spread_level: {window: 20}
+  # ---- 利率曲线 ----
+  term_spread:         {}
+  gov_10y_mom:         {lookback: 20}
+  cn_us_spread_mom:    {lookback: 20}
+  # ---- 估值（自建指数无 index_dailybasic，会被 check_needs 拒）----
+  index_pe_ttm:        {}
+  index_pb:            {}
+  index_turnover:      {window: 20}
+  erp_equity_bond:     {}                              # = 1/PE_ttm − 国债10Y（needs 估值+信用）
+  # ---- 宏观（A 股专属；markets=cn）----
+  macro_score:         {lookback: 20}
+  macro_m1_mom:        {lookback: 20}
+  macro_m2_mom:        {lookback: 20}
+  macro_m1_m2_gap:     {lookback: 20}
+  macro_cpi_mom:       {lookback: 20}
+  macro_ppi_mom:       {lookback: 20}
+  macro_scissors:      {lookback: 20}
+  macro_shibor_mom:    {lookback: 20}
+  macro_margin_mom:    {lookback: 20}
+  macro_margin_buy_mom: {lookback: 20}
+  # 两融存量强度（杠杆厚度，2026-11-09 注册；2026-11-11 补进本表——`all` 库是机械派生的，
+  # 缺条目会让 `set:all` 在装载期直接报错，交付链路的择时因子池首当其冲）
+  margin_intensity:    {lookback: 20}
+  macro_sf_yoy:        {lookback: 20}
+  macro_sf_impulse:    {lookback: 20}
+  # 剩余流动性（M1 同比 − PPI 同比）的 20 日均值（2026-11-17 注册；状态量，不是变化量）
+  macro_m1_ppi_gap:    {lookback: 20}
+  # ---- 季节日历（只用交易日索引）----
+  days_to_month_end:   {}
+  pre_holiday:         {gap_days: 3, norm_days: 5}
+
+# --------------------------------------------------------------------------- #
+# 二、库：all（全量）与 ohlcv（只依赖量价 6 列）
+# --------------------------------------------------------------------------- #
+# 两个库都不设「每类最多 5 个」配额：那是选股 `weekly5`（库 235 个、子类内 15~76 个）
+# 才需要的规则；这里 `all` 必然含 macro 13 个，硬套配额会与「全部」自相矛盾。
+# 未来若要人工挑选库，在库块里写 `max_per_category: 5` 即可开启该校验。
+all:
+  note: >-
+    全部因子（当前 67 个 = FACTOR_REGISTRY 全量）。库只说「有哪些因子」，
+    能不能在本标的跑由 check_needs 裁决。⚠️ 只有两类是「目标级」门槛：① 量价列
+    open/high/low/vol/amount 必须在 available_cols 里；② valuation 要求目标有
+    index_dailybasic。宽度/拥挤度/期货/信用/利率/宏观是**市场级**数据，走文件级校验
+    （文件在就放行），**自建指数（lowliq/smallcap/各 ETF）照样能跑**。
+    实测 lowliq（只有 close）：67 个里 52 个可用，被拒的只有估值 4 个 + 需 OHLCV 的 11 个；
+    复现 `python research/小市值增强/verify_timing_needs.py`。
+  norm_window: 252
+  # 成员由 `FACTOR_REGISTRY` **机械派生**（all = 全注册表）；手写 members 会被忽略。
+  # 2026-11-07：手写清单必然随注册表漂移（报「库 all 漏了 N 个因子」时漏的是清单）。
+ohlcv:
+  note: >-
+    只依赖量价数据的因子：needs 全落在 open/high/low/close/vol/amount 之内（当前 28 个）。
+    成员口径是机械的（`set(needs) ⊆ PRICE_NEEDS`），validate_sets 会核对，别手工增删。
+    注意它要求**完整的 OHLCV**：只有 close 的自建指数（lowliq/smallcap/各 ETF）仍然跑不了，
+    那类标的请用内联 candidates 只写 needs ⊆ {close, nav} 的因子。
+  norm_window: 252
+  # 成员由 `FACTOR_REGISTRY` **机械派生**（ohlcv = needs ⊆ PRICE_NEEDS）；手写 members 会被忽略。
+  # 见 src/timings/config/sets.py::DERIVED_SETS。
