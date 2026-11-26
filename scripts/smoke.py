@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -121,12 +122,44 @@ def check_doc_anchors() -> list[str]:
     return problems
 
 
+FETCH_SUBCOMMANDS = {
+    "us-stock-list", "us-pool", "us-kline", "us-kline-sina", "us-index",
+    "us-earnings", "us-shares", "us-mv", "us-delisted", "us-treasury",
+    "hk-stock-list", "hk-kline", "hk-index", "hk-index-pe",
+    "security", "refresh", "lock-status", "index-list", "trigger-list", "trigger-render",
+}
+
+
+def check_fetch_cli() -> list[str]:
+    """`scripts/fetch.py` 的子命令集合必须等于港美白名单（防 A 股子命令回流）。"""
+    import ast
+
+    src = pathlib.Path(_WS, "scripts", "fetch.py").read_text()
+    tree = ast.parse(src)
+    found = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = getattr(func, "id", None) or getattr(func, "attr", None)
+            if name == "add" and node.args and isinstance(node.args[0], ast.Constant):
+                found.add(str(node.args[0].value))
+    problems = []
+    extra = sorted(found - FETCH_SUBCOMMANDS)
+    missing = sorted(FETCH_SUBCOMMANDS - found)
+    if extra:
+        problems.append(f"多出子命令 {extra}")
+    if missing:
+        problems.append(f"缺少子命令 {missing}")
+    return problems
+
+
 CHECKS = [
     ("语法", check_syntax),
     ("关键模块 import", check_imports),
     ("数据集注册表", check_registry),
     ("市场口径", check_markets),
     ("src 禁 CLI", check_src_no_cli),
+    ("fetch 子命令白名单", check_fetch_cli),
 ]
 
 

@@ -1,0 +1,12 @@
+requests>=2.31.0
+lxml>=5.2.0
+akshare>=1.20.30
+arch>=8.0.0
+futu-api>=10.11.7108
+numpy>=2.5.4
+pandas>=3.1.0
+pyarrow>=26.0.0
+pyyaml>=6.0.3
+scipy>=1.18.1
+torch==2.6.0
+triton==3.2.0
