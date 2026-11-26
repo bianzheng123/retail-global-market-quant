@@ -1,15 +1,16 @@
 [project]
-name = "retail-ashare-quant"
+name = "retail-global-market-quant"
 version = "0.1.0"
-description = "Add your description here"
+description = "港美股量化：数据采集 / 选股与择时策略 / 回测与推理（与 retail-ashare-quant 独立演化）"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "requests>=2.31.0",
+    "lxml>=5.2.0",
     "akshare>=1.20.30",
     # 择时：目标波动率模型用 arch 做 GARCH(1,1) 极大似然估计
     #   （src/equity_selection/multifactor/timing/vol.py；缺失时该信号直接报错，不静默降级）
     "arch>=8.0.0",
-    "baostock>=0.9.4",
     "futu-api>=10.11.7108",
     "numpy>=2.5.4",
     "pandas>=3.1.0",
@@ -28,7 +29,6 @@ dependencies = [
     # 这里显式声明是为了「缺了要报错、版本漂了要看得见」——**不要跟随升级**：换 triton 会改
     # kernel 的编译选项与扫描原语语义（实测 3.2 的 `associative_scan(reverse=True)` 返回正序）。
     "triton==3.2.0",
-    "tushare>=1.4.29",
 ]
 
 # 开发期依赖（不进运行时；装法 `uv sync` 或 `uv add --dev pytest`）。
