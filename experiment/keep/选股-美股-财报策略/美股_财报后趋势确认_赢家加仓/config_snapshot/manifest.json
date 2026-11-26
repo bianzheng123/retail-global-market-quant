@@ -1,0 +1,126 @@
+{
+  "entry": "earnings",
+  "experiment_yaml": "/home/bianzheng/dev_environment/retail-global-market-quant/experiment/keep/选股-美股-财报策略/美股_财报后趋势确认_赢家加仓/train.yaml",
+  "experiment_yaml_rel": "experiment/keep/选股-美股-财报策略/美股_财报后趋势确认_赢家加仓/train.yaml",
+  "config_root": "/home/bianzheng/dev_environment/retail-global-market-quant/config",
+  "profile": "standard",
+  "created_at": "2026-11-26 13:48:24",
+  "updated_at": "2026-11-26 13:50:39",
+  "config_files": [
+    {
+      "path": "README.md",
+      "bytes": 20776,
+      "sha256": "f77e3f5548459467dae02e03c1a8dce94647df11b45b7e2382e26aef38425cd0"
+    },
+    {
+      "path": "benchmark/official_index.yaml",
+      "bytes": 5078,
+      "sha256": "465b9efb1ea9deab1497ec04aae438ff4d02d6f43b598437134e0554a669d785"
+    },
+    {
+      "path": "data/fetch.yaml",
+      "bytes": 23958,
+      "sha256": "7f7964785dce7e265b3c207941fbaf7e6d8ac6a5442c7ceb5656ad9030ae8628"
+    },
+    {
+      "path": "data/session.yaml",
+      "bytes": 2039,
+      "sha256": "c47ed376f4ce850f56f8e08029d6d66ffefb0e9522e46018561c4341418c2a92"
+    },
+    {
+      "path": "factor_library/_decl.py",
+      "bytes": 859,
+      "sha256": "bb6814cc9edd2aabad10fa9857d270b873dbd1863b00aea57ce83ca3634f1426"
+    },
+    {
+      "path": "factor_library/timing/momentum.py",
+      "bytes": 5431,
+      "sha256": "ace5c19df92d7ccd688450f77945d64d68f7efd328aa028c8a59bf5b1c4c9699"
+    },
+    {
+      "path": "factor_library/timing/seasonality.py",
+      "bytes": 4171,
+      "sha256": "7843aabd33cf3a50a4e528979cc43bc38dd9983900f9788aed073341af339d71"
+    },
+    {
+      "path": "factor_library/timing/trend.py",
+      "bytes": 7482,
+      "sha256": "438650a071793e1c74c1510a77a50dcd9e64bd2f04c35306bd400a40212d2bb9"
+    },
+    {
+      "path": "factor_library/timing/valuation.py",
+      "bytes": 2216,
+      "sha256": "1e7f7a83e9cca5d3d9e8590080f89e40404d4a44ccb02d7f41e882a22a48de10"
+    },
+    {
+      "path": "factor_library/timing/volatility.py",
+      "bytes": 13680,
+      "sha256": "291a561cf318c54604b3d39bd08a225ee5a32e660d5533500f1a0588329c5240"
+    },
+    {
+      "path": "factor_library/timing/volume.py",
+      "bytes": 1836,
+      "sha256": "3c356694b992b0dfba0a05c76cfca3aa118bee1ef7400ad26c30cab6c09ddbfd"
+    },
+    {
+      "path": "inference/data_ready.yaml",
+      "bytes": 3721,
+      "sha256": "8f5f2b728e8a36b2873fc36221f213f8718ab1ccbc43d26a7787855126f47896"
+    },
+    {
+      "path": "timings/gates.yaml",
+      "bytes": 21049,
+      "sha256": "bb60f4966309df8e7986d22fd19258486a7828e1ad37ddab0ed4df562d45ec0f"
+    },
+    {
+      "path": "timings/gauge.yaml",
+      "bytes": 14310,
+      "sha256": "60ce3f186ad39c555ab8cf9917c7de84184caf92253d143c5fb927f850631dcc"
+    },
+    {
+      "path": "validation/backtest/cost.yaml",
+      "bytes": 4465,
+      "sha256": "f33bc6ee03e815f8d3a281718a27a96df657b7048ddd528b74f1848d69e08326"
+    },
+    {
+      "path": "validation/backtest/engine.yaml",
+      "bytes": 3336,
+      "sha256": "aad65bce58f52b770ff2dde546e802c079a8804af7a83d6891938d62d5383352"
+    },
+    {
+      "path": "validation/backtest/targets.yaml",
+      "bytes": 1836,
+      "sha256": "0631293e2ed8470eed0f4e560ac956279f3482de950d560f35f434ac77b0a468"
+    },
+    {
+      "path": "validation/metrics.yaml",
+      "bytes": 1510,
+      "sha256": "52c15ae9af9144ceb94a148058e416d5465af594c7ad47652c93c6f6ec3fa418"
+    }
+  ],
+  "used_files": [
+    "benchmark/official_index.yaml",
+    "factor_library/timing/momentum.py",
+    "factor_library/timing/seasonality.py",
+    "factor_library/timing/trend.py",
+    "factor_library/timing/valuation.py",
+    "factor_library/timing/volatility.py",
+    "factor_library/timing/volume.py",
+    "timings/gates.yaml",
+    "validation/backtest/cost.yaml",
+    "validation/backtest/engine.yaml",
+    "validation/backtest/targets.yaml",
+    "validation/metrics.yaml"
+  ],
+  "legacy_files": [],
+  "archived": "",
+  "code": {
+    "commit": "4d1898f75f34474fc641f54605884957a80324a6",
+    "commit_short": "4d1898f75f34",
+    "branch": "main",
+    "dirty": true,
+    "changed_files": 41,
+    "diff_sha256": "e3df395290be04093ad71251c3e33603824dc4fe3aafc10df8fd6711b1af45d4",
+    "worktree": "/home/bianzheng/dev_environment/retail-global-market-quant"
+  }
+}

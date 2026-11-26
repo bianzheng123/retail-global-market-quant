@@ -337,7 +337,10 @@ def build_schedule(close_df: pd.DataFrame, ma_df: pd.DataFrame,
                          "不允许静默退化为纯均线止损")
     codes = list(close_df.columns)
     col = {stock_code: j for j, stock_code in enumerate(codes)}
-    close_np = close_df.to_numpy(dtype="float64")
+    # 与 ma/open/low 同口径：先按 `trade_days` 对齐再取矩阵。
+    # 不对齐会让「某字段多一天」把 close 矩阵拉短（美股按分片并集建轴时实测 5069 vs 5068），
+    # 随后 `close_np[day_index, j]` 直接 IndexError。
+    close_np = close_df.reindex(index=trade_days, columns=codes).to_numpy(dtype="float64")
     ma_np = ma_df.reindex(index=trade_days, columns=codes).to_numpy(dtype="float64")
     open_np = (open_df.reindex(index=trade_days, columns=codes).to_numpy(dtype="float64")
                if open_df is not None else None)

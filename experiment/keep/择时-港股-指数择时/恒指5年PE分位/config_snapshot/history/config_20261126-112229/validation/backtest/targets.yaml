@@ -1,0 +1,21 @@
+# ============================================================================= #
+# 达标门槛（双硬门槛）—— 唯一真身（2026-11-03 需求变更；2026-11-12 从 `params.yaml` 拆出）
+# ============================================================================= #
+# 消费方：`src/validation/backtest/params.py`（→ `MIN_EXCESS` / `MDD_LIMIT`）
+#         → 判定器 `src/equity_selection/multifactor/s6_backtest/stage.py`
+#           / `src/equity_selection/multifactor/s7_report/wfo_report.py`。
+# 回测引擎常量（交易日 / 本金 / 退市 / 杠杆 / 持仓权重）在姊妹文件
+# `config/validation/backtest/engine.yaml`。
+# **需求侧来源是 `docs/需求与约束.md`「唯一目标」节：改这里之前先改它。**
+# ============================================================================= #
+
+# 判定段（2026-11-08 用户决议）：**整段测试段（样本外）**——用整个测试段的平均超额一个数判，
+#   不逐折分别判；WFO 取 8 折测试窗拼接曲线，oneshot 取留出段。报告须同时披露逐折测试段超额
+#   与「未达标 k/N」名单。
+# 超额分母 = `backtest.primary_benchmark`（A 股缺省 smallFreeCapLiqEtf / 美股 SP500），
+#   超额 = 策略测试段年化 − 主基准同段年化（pp）。
+# ⚠️ `src/equity_selection/multifactor/s6_backtest/stage.py::_is_qualified` 的 `hit_target`
+#   **仍按训练段算**（判定器属冻结区，2026-11-08 未随口径切换），与本节口径不可混读。
+targets:
+  min_excess: 0.05            # 超额年化下限（相对主基准，+5pp；整段测试段平均）
+  mdd_limit: -0.40            # 最大回撤下限（整段测试段回撤幅度 ≤ 40%）

@@ -40,3 +40,8 @@ python predict.py --strategy <策略名>
 
 - 富途采集需本机运行 FutuOpenD（默认 `127.0.0.1:11111`）。
 - 禁止 `git push`；提交只用 `git commit --only <自己的路径>`。
+
+## 已知局限
+
+- **回测交易日轴沿用 `data/meta/trade_cal.parquet`（A 股日历）**：港美股历史读数（`experiment/keep/` 里的报告）都是在这个轴下产出的，换成原生日历会改变交易日集合、使读数漂移。`trade_cal.parquet` 属日历口径、不是 A 股行情数据，本仓保留一份。
+- `spx` / `hsi` 指数在 **A 股仓另有一份只读副本**（用于 A 股账户通过恒生 ETF / 纳指 ETF 做参照与择时）；两仓各存一份，互不引用。

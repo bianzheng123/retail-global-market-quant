@@ -37,7 +37,7 @@
 # **932000.CSI（中证2000）没有估值覆盖**（`asset_series.check_needs` 的报错文案已写明）。
 # 用 `--asset zz2000` 仍可跑，但估值维度会显式 N/A；用 `--asset smallFreeCapLiq`（自建微盘池）
 # 只有 close，估值同样 N/A，且装配要读全市场收益宽表（分钟级，慎用）。
-asset: { index: zz1000, label: 中证1000 }
+asset: { index: zz1000, label: 中证1000 }   # 温度计对象指数（估值维度要 index_dailybasic 覆盖）
 peer:  { index: hs300,  label: 沪深300 }
 
 # 起算日：分位主档 756 交易日（3 年）需要预热，起点越早样本越多。
@@ -49,13 +49,13 @@ start: "20140101"
 # --------------------------------------------------------------------------- #
 # `windows` 三档同时算：252（1年，灵敏）/ 756（3年，主档）/ 1260（5年，慢）。
 # 为什么主档取 3 年：风格轮动一轮约 3~5 年（2016-11~2021-02 大盘占优持续约 4 年，
-# 见 `docs/小市值方案影响因素.md` §1.1），1 年窗口会把「同一轮里的小波动」当成极端；
-# 华泰金工拥挤度分位的回溯年数也是 3.0~5.0 年（`research/keep/温度计/变盘点_指标解剖_结案.md` §5）。
+# 见 `research/keep/小市值低流动性因子研究/小市值方案影响因素/README.md` §1.1），1 年窗口会把「同一轮里的小波动」当成极端；
+# 华泰金工拥挤度分位的回溯年数也是 3.0~5.0 年（`research/keep/变盘点_指标解剖_结案.md` §5）。
 # `min_periods`：窗口内有效样本低于此值 → 该日温度为 N/A（**不填 0.5 中性**，
 # 那会让预热期看起来「温度适中」，是假的）。
 norm:
-  windows: [252, 756, 1260]
-  main: 756
+  windows: [252, 756, 1260]    # 分位窗口三档（交易日）：1 年灵敏 / 3 年主档 / 5 年慢档
+  main: 756                    # 主档窗口（综合温度取这一档的分位）
   min_periods: 252
   # 口径类数据（信用利差 / 指数估值）的落盘末端常比行情晚几天（实测 2026-11-17：
   # `credit_spread` 到 20261105、`index_dailybasic` 到 20261104）。温度计取「`<= asof` 的
@@ -73,8 +73,8 @@ lights: { cold_below: 20, hot_above: 80 }
 # --------------------------------------------------------------------------- #
 # 三、四个维度（维度内等权；维度间乘 weight 合成总分）
 # --------------------------------------------------------------------------- #
-# 权重依据（PROJECT 级决策，见 `docs/参数依据要求.md`「小微盘温度计」节）：
-#   流动性/信用 0.35 —— 研报共识里「最核心」的维度（`docs/小市值方案影响因素.md` §1.3 的
+# 权重依据（PROJECT 级决策，见 `research/keep/其他/参数依据档案.md`「小微盘温度计」节）：
+#   流动性/信用 0.35 —— 研报共识里「最核心」的维度（`research/keep/小市值低流动性因子研究/小市值方案影响因素/README.md` §1.3 的
 #                       三个中期指标里信用利差排第二，且它是唯一有明确经济机制的一条）；
 #   拥挤度      0.25 —— 唯一被本地 8 轮证实「能预示波动放大」的通道（lift 2.88~4.33），
 #                       但它**不预示下跌**，所以只给 0.25 不给更高；
@@ -84,8 +84,8 @@ lights: { cold_below: 20, hot_above: 80 }
 #                       降权处理，仍展示但不当主依据。
 dimensions:
   liquidity:
-    label: 流动性/信用
-    weight: 0.35
+    label: 流动性/信用              # 维度显示名（看板标题）
+    weight: 0.35                 # 维度权重（四维之和 = 1，只影响综合温度）
     items:
       # 信用利差走阔 = 中小企业融资贵 = 利空小盘（银河原文：低分位月均超额 +0.71%、
       # 高分位 −0.94%）。数据 `data/credit/credit_spread.parquet`（AAA 中短票 5Y − 国债 5Y）。
@@ -99,8 +99,8 @@ dimensions:
       - { factor: macro_m1_ppi_gap,    params: { lookback: 63 },  hot_when: low }
 
   odds:
-    label: 赔率
-    weight: 0.15
+    label: 赔率                    # 维度显示名
+    weight: 0.15                 # 维度权重
     items:
       # 股债性价比：ERP 越高 = 股票越便宜 = 越安全。
       - { factor: erp_equity_bond, params: {}, hot_when: low }
@@ -108,8 +108,8 @@ dimensions:
       - { factor: index_pe_ttm,    params: {}, hot_when: high }
 
   crowding:
-    label: 拥挤度（只读波动通道）
-    weight: 0.25
+    label: 拥挤度（只读波动通道）        # 维度显示名（只读看板，不产生仓位）
+    weight: 0.25                 # 维度权重
     items:
       # 这四个都是「资金有多挤在少数票上」。⚠️ 已两次被本地否证「到点就跌」的用法：
       # 前 5% 成交占比对微盘方向是反的（AUC 0.433）；90% 分位假警报率 67%~100%。
@@ -120,8 +120,8 @@ dimensions:
       - { factor: adv_dec_amount_diff,  params: { window: 20 }, hot_when: high }
 
   fragility:
-    label: 脆弱度
-    weight: 0.25
+    label: 脆弱度                  # 维度显示名
+    weight: 0.25                 # 维度权重
     items:
       # 跌停占比（window=5 平滑）：同步确认量，踩踏当天才亮，不做预警。
       - { factor: limit_down_ratio, params: { window: 5 },              hot_when: high }
@@ -132,7 +132,7 @@ dimensions:
       # 全市场换手热度：顶部 5.12% vs 常态 1~2%（`config/timings/sets.yaml` 注释实测）。
       - { factor: turnover_heat,    params: { window: 20 },             hot_when: high }
       # 已实现波动：波动抬升期通常伴随风格切换，也是唯一被证实「拥挤度→波动」通道的落点。
-      - { factor: vol,              params: { window: 20 },             hot_when: high }
+      - { factor: vol_ts,              params: { window: 20 },             hot_when: high }
 
 # --------------------------------------------------------------------------- #
 # 四、相对强弱（微盘 vs 沪深300）
@@ -143,10 +143,10 @@ dimensions:
 # 相对温度往哪边走」：`high` → 偏小盘，`low` → 偏大盘（如微盘波动相对抬升 = 资金避险）。
 relative:
   items:
-    - { factor: momentum,        params: { window: 60 },   hot_when: high }
-    - { factor: momentum,        params: { window: 120 },  hot_when: high }
+    - { factor: momentum_ts,        params: { window: 60 },   hot_when: high }
+    - { factor: momentum_ts,        params: { window: 120 },  hot_when: high }
     # 微盘波动相对抬升 → 风格往大盘躲。
-    - { factor: vol,             params: { window: 20 },   hot_when: low }
+    - { factor: vol_ts,             params: { window: 20 },   hot_when: low }
     # 微盘距 120 日高点更近（drawdown 越接近 0）→ 相对更强。
     - { factor: drawdown,        params: { window: 120 },  hot_when: high }
     # 微盘 PE 相对更高 = 相对更贵 → 偏大盘。
@@ -157,7 +157,7 @@ relative:
 # --------------------------------------------------------------------------- #
 # 五、校准表（「这档到底有没有用」的唯一回答处）
 # --------------------------------------------------------------------------- #
-# 三个标签全部**照抄本地已注册的判据**（`research/keep/温度计/变盘点_指标解剖_结案.md`），
+# 三个标签全部**照抄本地已注册的判据**（`research/keep/变盘点_指标解剖_结案.md`），
 # 不新造阈值，避免「换个阈值就换个结论」：
 #   vol_ratio  = 未来 20 日已实现波动 ÷ 前 20 日波动 ≥ 1.3（该文第三轮 R3，基准率 25.5%）
 #   limit_down = 未来 20 日内「跌停占比 ≥ 3%」的天数 ≥ 2（R2，基准率 14.7%）
@@ -165,15 +165,15 @@ relative:
 # `buckets: 5` = 把温度按 0~20/20~40/…/80~100 五档切；lift < 1 的档位在看板上必须
 # 标注「无解释力」，**不许把它读成反向信号**（那是把噪音当 alpha）。
 calibration:
-  horizon: 20
+  horizon: 20                  # 校准前视天数（未来 N 日的结果标签）
   buckets: 5
   # 单档样本下限：低于它只看点数（`conclusive` 恒 False），避免用几十天读出「lift 4.2」。
   # 60 ≈ 一个季度的交易日；等频分档后每档约为「有值天数 ÷ 5」（实测约 500~700 天）。
-  min_n: 60
+  min_n: 60                    # 单档样本下限（不足只看点数、conclusive=False）
   labels:
-    vol_ratio:  { threshold: 1.3,  label: 波动放大 }
-    limit_down: { threshold: 0.03, days: 2, label: 跌停潮 }
-    deep_dd:    { threshold: -0.10,   label: 深回撤 }
+    vol_ratio:  { threshold: 1.3,  label: 波动放大 }   # 未来/过去 20 日波动比 ≥ 1.3 记一次触发
+    limit_down: { threshold: 0.03, days: 2, label: 跌停潮 }   # 未来 20 日内「跌停占比 ≥ 3%」的天数 ≥ 2
+    deep_dd:    { threshold: -0.10,   label: 深回撤 }   # 未来 20 日最深回撤 ≤ −10%
 
 # BSADF（泡沫检验）是「波动放大」通道最强的信号（lift 3.85~4.33），但全历史单次计算慢，
 # 与日更看板冲突 → 首版关闭。打开前先报单次耗时，不要直接挂在定时任务上。
@@ -184,4 +184,4 @@ bsadf: { enabled: false }
 # --------------------------------------------------------------------------- #
 # 放 `cache/` 而不是一级目录：台账 2.0 的判据是「能由抓取数据算出的 → cache」，
 # 温度计全部是派生量（可删可重建）。`out.dir` 必须与 paths.py 的 GAUGE_DIR 一致，否则报错。
-out: { dir: cache/gauge, html_subdir: html }
+out: { dir: cache/gauge, html_subdir: html }   # 落盘（相对 data/；dir 必须 = paths.GAUGE_DIR）

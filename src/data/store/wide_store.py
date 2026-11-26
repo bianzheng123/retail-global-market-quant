@@ -247,6 +247,8 @@ def _load_sharded(name: str, days: Optional[List[str]],
         last = str(field_index.get("last_day") or "")
         if not first or not last:
             return None
+        # 轴 = 本地 `trade_cal`（A 股日历）。港美股历史读数均在该轴下产出，
+        # 换成原生日历会改变回测交易日集合 → 读数漂移，故保持一致（已知局限，见 README）。
         days = [str(trade_date) for trade_date in (load_json(config.TRADE_CAL, []) or []) if first <= str(trade_date) <= last]
         if not days:
             return None

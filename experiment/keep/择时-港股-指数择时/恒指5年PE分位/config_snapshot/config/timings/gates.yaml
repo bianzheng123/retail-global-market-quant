@@ -24,7 +24,7 @@
 #       `step4_tradability`     换手 / 可交易性（AR1 + 日单边换手上限）
 #     `s4_group_filter`         第 4 阶段 · 组合筛查
 #       `step1_collinearity`    共线（相关去重 + VIF）
-#       `step2_incremental`     增量正交（残差弥散比）
+#       `step2_fama_macbeth`    Fama–MacBeth 筛选（残差弥散比）
 #       `step3_confirm`         折外确认（自然年滚动折同向占比）
 #
 #   二、框架常量 —— 与阈值无关、训练与线上共用的固定值：
@@ -106,11 +106,11 @@ s3_single_filter:
       small_n: 0.10            # n<n_cut 的自助 p 阈值
 
     small_sample:
-      n_cut: 100
-      min_n: 6
-      n_boot: 399
+      n_cut: 100               # 独立观测数切点：n ≥ 100 走 NW 正态判据，n < 100 走自助
+      min_n: 6                 # 小样本分支的最少观测数（不足即判「不可判」）
+      n_boot: 399              # 自助重抽样次数（固定次数，不给随机终止）
       block_len: 0             # 0 = 按 max(2, ⌊m^(1/3)⌋) 现算（m = 残差长度 = n−1）
-      seed: 20261118
+      seed: 20261118           # 自助抽样随机种子（固定 = 判定可复现）
 
     by_predict_days:
       # |Rank IC 均值| / |ICIR| / 方向一致率 / 独立观测数下限（显著性判据已提到上面二分，不在本块）
@@ -190,7 +190,7 @@ s4_group_filter:
   # 第 2 步：增量正交（时序多元回归，候选取数 |NW-t| 达标才留）
   # 单资产没有截面，FMB 不适用 → 走书 p231 的**时序回归**分支（t ≥ 3.8；
   # 截面 FMB 分支 = 3.4，真身 config/equity_selection/multifactor/train.yaml）。
-  step2_incremental:
+  step2_fama_macbeth:
     min_inc_t: 3.8         # 候选系数 λ 的 |Newey-West t| 入选门槛
                            #   依据：石川等（2020）《因子投资：方法与实践》p231
                            #   「时序回归和 Fama–MacBeth 回归这两种常见检验手段，
@@ -210,7 +210,8 @@ s4_group_filter:
 #
 # 只服务「与/或/非组合 + 多档位仓位」这条新链路（`s5_composite/rule_learn.py`）。
 # 学习器**不用线性 IC**：尾部规则的价值在少数事件上，IC/单调门槛会把它全部剔光
-# （`择时_低频风控` 的实测：`ma_dev` 系阈值规则走筛必被 ①IC/③单调 淘汰）。
+# （`择时_低频风控` 的实测：`ma_dev` 系阈值规则走筛必被 ①IC/③单调 淘汰；
+#  2026-11-19 起 `ma_dev` 已下线，与选股侧 `dev_ma20/60/120/250` 同义，统一用后者）。
 # 准入改用事件统计（`s3_single_filter/extreme.mask_event_stats`，entry 模式去重叠）。
 #
 # 完备性口径（重要）：学习器在「给定字面量空间 × 项长上限」内**穷尽枚举所有合取项**
@@ -256,10 +257,10 @@ s5_rule_learn:
 # 二、框架常量（跨实验恒定；训练与线上共用，实验 `timings.yaml` 不得覆盖）
 # ============================================================================= #
 
-annualize: 252.0         # 年化交易日数（统计口径转换；`timings.vol.ANNUALIZE`）
+annualize: 252.0         # 年化交易日数（统计口径转换；`timings.factors.volatility.ANNUALIZE`）
 
 # 滚动窗口的最小样本口径：最少样本 = max(floor, ceil(window × ratio))。
 # 同时用于「因子自身的滚动窗口」与「滚动分位归一窗口」——两处不各写一套数字。
 min_periods:
-  ratio: 0.5
-  floor: 2
+  ratio: 0.5                   # 最少样本 = max(floor, ceil(window × ratio))
+  floor: 2                     # 最少样本的绝对下限（期）

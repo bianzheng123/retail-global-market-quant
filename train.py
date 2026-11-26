@@ -13,7 +13,6 @@
 | 判据（`strategy_equity_selection.method`） | 策略线 | 实际调用 |
 |---|---|---|
 | `earnings_trend` | 财报事件时机 | `equity_selection.earnings_event.event_run.run_strategy_config` |
-| `multifactor` | 多因子选股（选股 + 内部股票权重） | `equity_selection.multifactor.stages.load_inputs` / `run_stages` |
 | `index` | 大盘 / 单指数买入持有 + 择时 | `equity_selection.index.study.run_index_config` |
 | 其它（含缺 `method`） | — | 报错并指出「认不出的顶层块」 |
 
@@ -48,7 +47,7 @@
 `schema=equity_selection.run/1`），本脚本用**同一个** `_print_run_summary()` 打印
 （年化 / MDD / 夏普 / 卡玛 / 超额 / 训练段 vs 测试段 / 样本外 / 报告路径）。以前三套打印已删除。
 
-业务逻辑全在 `src/`：多因子在 `src/equity_selection/multifactor/stages.py`，财报事件在
+业务逻辑全在 `src/`：财报事件在
 `src/equity_selection/earnings_event/event_run.py`，大盘在 `src/equity_selection/index/study.py`。
 本脚本只做「读配置 → 认类型 → 转调 → 打印摘要」。
 """
@@ -63,18 +62,15 @@ sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != _WS]
 if _SRC not in sys.path:
     sys.path.insert(0, _SRC)
 
-from equity_selection.multifactor.stages import load_inputs, run_stages  # noqa: E402
 from common.error.errors import QuantError  # noqa: E402
 from common.util.io import load_yaml  # noqa: E402
 
 #: 配置的 `strategy_equity_selection.method` → 策略线（判据真身；改字段必须同步这里与文档）
-KIND_MULTIFACTOR = "multifactor"
 KIND_EARNINGS = "earnings"
 KIND_INDEX = "index"
 
 #: 配置里的 `method` → 内部策略线标识（两个名字不同：earnings_trend → earnings）
-_METHOD_KIND = {"multifactor": KIND_MULTIFACTOR, "earnings_trend": KIND_EARNINGS,
-                "index": KIND_INDEX}
+_METHOD_KIND = {"earnings_trend": KIND_EARNINGS, "index": KIND_INDEX}
 
 
 def resolve_config(path: str) -> str:
@@ -85,8 +81,8 @@ def resolve_config(path: str) -> str:
 def detect_kind(doc: dict) -> str:
     """按 `strategy_equity_selection.method` 判定策略线（空串 = 认不出）。
 
-    **只看 method**，不嗅探「有哪些键」：`earnings_trend` / `multifactor` / `index`
-    三选一（字段边界真身 `common/util/strategy_method.py`）。
+    **只看 method**，不嗅探「有哪些键」：`earnings_trend` / `index` 二选一
+    （字段边界真身 `common/util/strategy_method.py`）。
     """
     if not isinstance(doc, dict):
         return ""
@@ -214,17 +210,6 @@ def _run_earnings(cfg: str) -> int:
     return 0
 
 
-def _run_multifactor(cfg: str) -> int:
-    """多因子线：全链路 ①~⑦（建池 → 面板 → 筛选 → 合成 → 回测 → 定稿 + 报告）。
-
-    编排在 `equity_selection.multifactor.stages.run_stages`（入口只转调）：
-    单组配置走五个 Stage + ⑥⑦，网格配置走原编排；两条路径调的是同一批步骤函数，
-    落盘产物与数字逐位一致。
-    """
-    _print_run_summary(run_stages(load_inputs(cfg)))
-    return 0
-
-
 def _run_index(cfg: str) -> int:
     """大盘方法：指数买入持有 + 择时研究（1 档单跑 / 多档滚动样本外选档）。"""
     from equity_selection.index.study import run_index_config
@@ -236,11 +221,11 @@ def _run_index(cfg: str) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         prog="train.py",
-        description="策略回测唯一入口：按配置结构分派（多因子 train.yaml / 财报事件 train.yaml）",
+        description="策略回测唯一入口：按配置结构分派（财报事件 train.yaml / 指数择时 train.yaml）",
         epilog="线上推理用 predict.py；数据构建用 scripts/fetch.py build；"
                "单步执行用 test/stages.py。")
     ap.add_argument("--config", required=True, metavar="CONFIG_YAML",
-                    help="策略配置路径（多因子 train.yaml / 财报事件 train.yaml；"
+                    help="策略配置路径（财报事件 train.yaml / 指数择时 train.yaml；"
                          "相对路径按工作区根解析）")
 
     args = ap.parse_args(argv)
@@ -253,8 +238,6 @@ def main(argv=None) -> int:
             _preflight(cfg, kind)
         if kind == KIND_EARNINGS:
             return _run_earnings(cfg)
-        if kind == KIND_MULTIFACTOR:
-            return _run_multifactor(cfg)
         if kind == KIND_INDEX:
             return _run_index(cfg)
         raise SystemExit(

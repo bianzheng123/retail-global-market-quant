@@ -26,11 +26,12 @@
 # ① 抓数范围裁剪（消费方 `src/data/requirements.py` + `src/data/refresh.py::plan(needs=)`）
 # =========================================================================== #
 #
-# 背景（2026-11-10 实测）：线上唯一 A 股策略 `A股_低流动池_小市值单因子_周频10只` 的因子只声明
-#   `inputs=('kline','daily_basic')`、择时只声明 `needs=('close',)`，而每日链路固定 15 步里
-#   `fundamental` / `capital_flow` / `futures` / `rf` / `index` 五步它一步都不读（实测
-#   `[scope] 本次计划 10/15 步`）；补数日那 794s（财务四表逐票 1.4~1.6s/只，实测
-#   `进度 500/5916 … 耗时 794s`）全花在这五步上。
+# 背景（2026-11-23 实测）：线上默认 A 股策略 `A股_低流动池_M3_三因子_周频10只` 的因子声明
+#   `fina_indicator` / `income` / `daily_basic`、择时只声明 `needs=('close',)`，每日链路固定 14 步里
+#   `capital_flow` / `futures` / `rf` / `index` 四步它一步都不读（实测 `[scope] 本次计划 10/14 步`），
+#   `fundamental` 因 `roa_yoy_diff_single_q` / `rd_to_mv` 进计划（fina/income 两表）。
+#   旧基线是「单市值因子」形态 → 10/15 步、连 `fundamental` 都裁掉；补数日财务四表逐票 1.4~1.6s/只
+#   （实测 `进度 500/5916 … 耗时 794s`），这四步的省时只对不读财务的策略成立。
 # 改完必跑：`python scripts/fetch.py refresh --boards cn_main,cn_gem --list --from-strategy <策略名>`
 #           `python test/data/test_requirements.py` + `python scripts/smoke.py`
 # 注：`--from-strategy` 是**带值选项**（`scripts/fetch.py` 里 `default=None`），必须给策略名，
@@ -64,7 +65,7 @@ probe:
   enabled: 1
 
   # 财务探测的探针票：必须在池内、上市早、四表齐全、接口稳定。
-  # 浦发银行 1999 年上市，实测 `income` 单次响应 0.12s（见 `docs/参数依据要求.md` 的实测段）。
+  # 浦发银行 1999 年上市，实测 `income` 单次响应 0.12s（见 `research/keep/其他/参数依据档案.md` 的实测段）。
   probe_code: "600000.SH"
 
   # 财务探测的回溯年数：只取近 N 年报表来比「源上最新报告期 vs 本地最新报告期」。
@@ -330,11 +331,11 @@ hk_index:
   #   写 0 只用于排障（会把盘中半根 bar 落库，**不要用于任何回测/信号**）。
   drop_unclosed_bar: 1
   # 默认抓这两条（与 config/benchmark/official_index.yaml 的 hsi / hstech 一一对应）。
-  codes: [HSI, HSTECH]
+  codes: [HSI, HSTECH]        # 默认抓这两条港股指数（对应 official_index.yaml 的 hsi / hstech）
 
 hk_index_pe:
   # 蛋卷 PE-TTM：**必须带 HK 前缀**（裸 HSI 返回空）。周频（每周一），落盘保留观测日。
   danjuan_codes: {hsi: HKHSI, hstech: HKHSTECH}
   # 乐咕月度静态 PE + 股息率：只有 HSI 有序列（indexCode=HSTECH 返回空，实测）。
   #   ⚠️ 静态 PE 与蛋卷 TTM **口径不同**，任何报告都必须分开写。
-  legulegu_index: HSI
+  legulegu_index: HSI        # 乐咕静态 PE 序列代码（只有 HSI 有序列，HSTECH 返回空）

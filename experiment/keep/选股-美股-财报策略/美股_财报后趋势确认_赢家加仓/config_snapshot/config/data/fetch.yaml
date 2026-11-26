@@ -1,0 +1,341 @@
+# 数据层每日抓数链路的运行时参数（**真身**）
+#
+# 装载通道：`src/common/util/params.py::load("data/fetch.yaml")`（唯一入口；缺文件即 SystemExit，不静默回落）。
+#
+# 消费方（全部按 2026-11-11 分层后的路径，锚点相对 `src/`）：
+#   `equity_candidates/pools/universe.py`     —— universe（名单尾部增量）
+#   `data/requirements.py`                    —— scope（按策略引用裁剪抓数步骤）
+#   `data/freshness/probe.py` / `lazy.py`     —— probe（源上新数据探测 → 懒抓闸门）
+#   `data/freshness/gaps.py`                  —— gap（缺口判据装载）
+#   `data/store/fail_state.py` / `security.py`—— fetch_fail（失败冷却）/ security（退市过滤）
+#   `data/refresh.py`                         —— parallel（懒步与主链并行）
+#   `data/sources/tushare/{fundamental,capital_flow}.py` —— 接口级并行
+#   `data/sources/baostock/daily_kline.py`    —— cn_kline（A 股日线第二源交叉校验）
+#   `data/sources/us_kline_router.py`         —— us_kline（美股日线选源 / 等发布）
+#   `equity_selection/earnings_event/daily_data.py` —— us_kline.force_refresh
+#
+# 分节顺序：① 范围裁剪 → ② 探测 → ③ 缺口 → ④ 并行 → ⑤ 冷却与证券状态 → ⑥ 名单增量 → ⑦ 数据源。
+#
+# 改完必跑：
+#   `python scripts/check_train_template.py` + `python scripts/smoke.py`
+#   `python test/data/test_requirements.py` / `test_probe.py` / `test_gaps.py` /
+#   `test_fail_state.py` / `test_security.py` / `test_us_kline_source.py`
+# 只在单块内改动时，跑该块注释里点名的「改完必跑」。
+
+# =========================================================================== #
+# ① 抓数范围裁剪（消费方 `src/data/requirements.py` + `src/data/refresh.py::plan(needs=)`）
+# =========================================================================== #
+#
+# 背景（2026-11-23 实测）：线上默认 A 股策略 `A股_低流动池_M3_三因子_周频10只` 的因子声明
+#   `fina_indicator` / `income` / `daily_basic`、择时只声明 `needs=('close',)`，每日链路固定 14 步里
+#   `capital_flow` / `futures` / `rf` / `index` 四步它一步都不读（实测 `[scope] 本次计划 10/14 步`），
+#   `fundamental` 因 `roa_yoy_diff_single_q` / `rd_to_mv` 进计划（fina/income 两表）。
+#   旧基线是「单市值因子」形态 → 10/15 步、连 `fundamental` 都裁掉；补数日财务四表逐票 1.4~1.6s/只
+#   （实测 `进度 500/5916 … 耗时 794s`），这四步的省时只对不读财务的策略成立。
+# 改完必跑：`python scripts/fetch.py refresh --boards cn_main,cn_gem --list --from-strategy <策略名>`
+#           `python test/data/test_requirements.py` + `python scripts/smoke.py`
+# 注：`--from-strategy` 是**带值选项**（`scripts/fetch.py` 里 `default=None`），必须给策略名，
+#     取值 = `predict/` 下的策略目录名（2026-11-13 起没有登记表，目录即登记）；
+#     取不到会直接 SystemExit，不静默全跑。
+scope:
+  # 是否按策略引用裁剪。0 = 关闭，退化为「固定步骤表全跑」的旧行为（排查用）。
+  enabled: 1
+
+  # 出现无法映射的因子输入词 / 策略缺 data_dependencies 时是否保守全跑。
+  # 1 = 宁多抓不漏数（缺省）；0 = 仍按已知部分裁剪（**仅在你确认新词不需要抓数时**才关）。
+  unknown_full: 1
+
+  # 财务「够用窗口」起点的回溯年数：从「训练起点所在年 - N 年」的 1 月 1 日开始抓。
+  # 依据：同比/累计口径因子（np_yoy / or_yoy / q_*_yoy_sq）需要**上年同期**报表才能算出
+  #   第一期，少抓一年会让训练段头部整片 NaN；多抓一年只多几个报告期（每期 4 张表）。
+  # 取值 1 = 只回溯到上年（够算同比），与 `provenance.train_range[0]` 配合使用。
+  window_lookback_years: 1
+
+# =========================================================================== #
+# ② 低频数据的「源上有没有新数据」探测
+#    消费方 `src/data/freshness/probe.py` → `src/data/freshness/lazy.py::due(probe=)`
+# =========================================================================== #
+#
+# 背景（2026-11-10）：懒抓取的时间判据（`fundamental` 最小间隔 7 天）解决的是
+#   「没新数据也天天重抓」的抖动，但没回答「到底有没有新数据」——季报一年只有 4 个窗口，
+#   7 天兜底意味着一年约 48 次跑，其中 44 次源上没有新报告期。
+# 改完必跑：`python test/data/test_lazy.py` + `python test/data/test_probe.py` + `python scripts/smoke.py`
+probe:
+  # 探测总开关。0 = 退回「只按时间闸门」的旧行为（断网/排查时用）。
+  enabled: 1
+
+  # 财务探测的探针票：必须在池内、上市早、四表齐全、接口稳定。
+  # 浦发银行 1999 年上市，实测 `income` 单次响应 0.12s（见 `research/keep/其他/参数依据档案.md` 的实测段）。
+  probe_code: "600000.SH"
+
+  # 财务探测的回溯年数：只取近 N 年报表来比「源上最新报告期 vs 本地最新报告期」。
+  # 取值 2 = 覆盖「最新一期 + 上年同期」，一年 4 期，8 期足够判断有没有更新；
+  #   再长只是把响应体变大（返回行数线性增长），判据不变。
+  lookback_years: 2
+
+# =========================================================================== #
+# ③ 本地数据缺口判据
+#    消费方 `src/data/freshness/gaps.py`（装载）
+#    + `src/equity_selection/multifactor/factors/panels/builder.py::_preflight_financial`（判定）
+#    + `scripts/repair_data.py`（扫描 / 补齐）
+# =========================================================================== #
+#
+# 背景（2026-11-10 实测）：`fetch_fundamental(only_missing=True)` 只按「有没有文件」跳过，
+#   实测全市场 5916 只里有 **692 只字段不齐**（老版本只抓了部分列）+ 282 只无文件，
+#   合计 16.5% 的票会让财务因子面板出现 NaN，且**没有任何报错**。
+# 改完必跑：`python scripts/repair_data.py --scan --dataset fundamental --sample 200`
+#           `python test/data/test_gaps.py` + `python scripts/smoke.py`
+gap:
+  # 训练/回测构建财务因子面板**之前**的缺口预检开关（0 = 关闭，退化为「缺了就 NaN」）。
+  fin_preflight_enabled: 1
+
+  # 「可补缺口」占比上限 = (字段不齐 + 缺报告期) / 被扫描票数。
+  # 超过即硬失败并要求先补数（**绝不用 NaN 静默糊过去**）。
+  # 取值依据：缺口会让财务因子在池内整片缺失；实测 2026-11-07 质量因子因财务缺失 11.7%
+  #   被判为「数据源太差」而否掉一整个方向。2% 是「个别票缺财报（退市/新上市）」的容忍线，
+  #   不是「几百只没补」的容忍线。
+  max_repairable_gap_ratio: 0.02
+
+  # 「无财务文件」占比的**告警**线（不阻塞）：部分票（北交所新票 / 从未披露）本来就没有财报，
+  # 硬拦会把训练彻底堵死。10% 覆盖实测的 282/5916 = 4.8% 并留出余量。
+  warn_missing_file_ratio: 0.10
+
+  # 预检发现可补缺口时是否**自动联网补齐**（0 = 只报错并给命令，默认）。
+  # 为什么默认 0：回测必须可复现——同一份代码两次跑不能因为「今天联网抓到的东西不同」而不同。
+  auto_repair: 0
+
+  # 内容级（字段/报告期）检查的抽样条数：0 = 全量（约 1 分钟 / 5600 个文件）。
+  # 票级（有没有文件）始终全量，抽样只影响「要不要逐个解码 parquet」。
+  sample: 0
+
+# =========================================================================== #
+# ④ 并行
+#    ④.1 编排层（`src/data/refresh.py::_parallel_lazy`）
+#    ④.2 接口级（`src/data/sources/tushare/fundamental.py` / `capital_flow.py`）
+# =========================================================================== #
+#
+# ④.1 编排层并行（消费方 `src/data/refresh.py::_parallel_lazy`）。
+parallel:
+  # 懒步（财务/资金流/基差）与主链**同时跑**。1 = 开（缺省）。
+  # 依据：懒步只写 data/fundamental、data/capital 等各自目录，主链只写 data/kline 与
+  #   data/meta，写集不相交；取数锁已改为进程级可重入，同进程多线程共享一把锁。
+  # 收益：补数轮从「主链 2 分钟 + 懒步 N 分钟」变成 max(主链, 懒步)。
+  # 代价：日志会交错（两路 print 混排），排障时置 0 可回到严格串行。
+  lazy_with_main: 1
+
+# ④.1b 取数横切检查层（消费方 `src/data/sources/guard.py::switch`）
+#
+# 背景（2026-11-12 接口抽象）：锁 / 收盘守卫 / 退市过滤 / 失败冷却原先散在 3~4 个日线入口里，
+#   其余 20+ 入口要么没有、要么各写一份。收敛到 guard 之后，四个开关集中在这里：
+#   · 0 = 关闭该检查（只会**多抓**，不会漏数——退市票重试几次的代价，远小于漏抓一只在跑票）；
+#   · 排查「某只票明明该抓却被跳过」时，把 `fail_cooling` / `security_filter` 置 0 再跑一次；
+#   · **`lock` 不要设 0**：那是防并发写坏文件的唯一手段（`data/.fetch.lock`）。
+# 改完必跑：`python test/data/test_guard.py` + `python scripts/smoke.py`
+guard:
+  # 是否持有取数并发锁（同一时刻只允许一个进程写 data/）。生产必须为 1。
+  lock: 1
+  # 是否做「只允许收盘后抓数」的交易时段守卫（口径真身 config/data/session.yaml）。
+  # 纯本地派生步骤（不联网）由调用方显式传 market_guard=False 关闭，不依赖这个开关。
+  session_guard: 1
+  # 是否按「连续失败冷却」过滤待抓清单（阈值真身下方 `fetch_fail`）。
+  fail_cooling: 1
+  # 是否按「证券状态表」过滤已退市标的（表真身 data/meta/security_status/<market>）。
+  security_filter: 1
+
+# ④.1c 三接口门面的开关（消费方 `src/data/sources/modes.py::daily_budget`）
+#
+# 背景：`modes.lazy()` 是财务 / 两融 / 期货基差这类低频数据集的统一入口，
+#   它要回答「今天最多放行几个懒步」。取值依据见 `data/freshness/lazy.py`：
+#   三步全跑 6~7 分钟，摊到每天 2~3 分钟更好排障。
+modes:
+  # 每日最多放行几个懒步（0 = 全部推迟，仅排查用；1 = 缺省）。
+  lazy_daily_budget: 1
+
+# ④.2 财务四表 / 资金流三件套的并行抓取
+#      （消费方 `src/data/sources/tushare/fundamental.py` / `src/data/sources/tushare/capital_flow.py`）
+#
+# 背景（2026-11-09 生产日志）：逐票串行实测 1.4~1.6s/只（4 次接口调用 × 0.35~0.4s/次），
+#   而接口**裸响应只有 0.12s** —— 说明时间几乎全花在 150 次/分钟的限流窗口上。
+# tushare 的限频**按接口**算：income / fina_indicator / balancesheet / cashflow 是四个接口，
+#   各自有额度 → 「按表并行」能近 4 倍；「同接口多线程」只会互相挤占，故不做。
+# 改完必跑：`python scripts/repair_data.py --scan --dataset fundamental --sample 50`
+#           `python test/data/test_gaps.py` + `python scripts/smoke.py`
+fundamental:
+  # 是否按表并行（0 = 退回逐票串行，排查接口问题时用）。
+  parallel: 1
+
+  # 并行度 = 同时跑几个接口 worker。上限就是表数（4），设更大没有收益。
+  # 取值依据：实测单接口裸响应 0.12s、限流 150 次/分钟 → 单表吞吐约 2.5 只/s；
+  #   4 表并行理论 10 只/s，正好把「500 只 × 4 表 = 2000 次请求」从 794s 压到约 200s。
+  parallel_workers: 4
+
+# 资金流三件套的并行（消费方 `src/data/sources/tushare/capital_flow.py`）。
+# `margin_detail`（两融）与 `moneyflow`（资金流）是两个不同接口 → 各自一个限流器并行；
+# `holder`（股东户数，按票抓、存在即跳过）仍串行。
+capital_flow:
+  # 0 = 回到串行（排查接口问题时用）
+  parallel: 1
+
+# =========================================================================== #
+# ⑤ 抓数失败的统一冷却 + 证券状态表（三市场共用）
+#    ⑤.1 冷却 `fetch_fail` —— `src/data/store/fail_state.py` → 三市场抓数入口
+#    ⑤.2 状态 `security`   —— `src/data/store/security.py` → 三市场抓数入口的退市过滤
+# =========================================================================== #
+#
+# ⑤.1 背景（2026-11-10）：这套机制原本只存在于 A 股日线（旧 `tushare/kline.py::_fail_state`），
+#   美股/港股完全没有 → 坏票（退市、源脏数据）每轮都请求、每轮都失败。
+#   实测美股池 1500 只里 2 只永久失败（INDV 已退市 / MMED 源脏数据），每轮多 2 次请求；
+#   补因子那轮 1070 只坏票每轮重试，白烧 12.5 分钟。
+# 改完必跑：`python test/data/test_fail_state.py` + `python scripts/smoke.py`
+fetch_fail:
+  # 连续失败达到该次数后进入冷却（真新票仍有 2 次尝试机会，不误伤复牌票）。
+  # 取值依据：与 A 股既有口径一致（旧 `tushare/kline.py::FAIL_SKIP_AFTER`，2026-11-10 起
+  #   真身统一到本文件，代码侧只留兜底），沿用不改。
+  skip_after: 2
+
+  # 冷却天数：到期自动重试一次（复牌 / 源恢复 / 补录都能自愈）。
+  # 取值依据：30 天 ≈ 一个财报季，坏票代价从「每轮都付」降到「每月一次」；
+  #   再短会让永久失败票频繁白试，再长会让复牌票延迟一个月才被补到。
+  cooldown_days: 30
+
+# ⑤.2 证券状态表（消费方 `src/data/store/security.py` → 三市场抓数入口的退市过滤）。
+#
+# 背景（2026-11-10）：A 股有 `stock_list.delist_date`，美股/港股没有 → 退市票留在池里
+#   永远重试。统一成 `data/meta/security_status/<market>.parquet` 后，三市场判据一致。
+# 改完必跑：`python test/data/test_security.py` + `python scripts/fetch.py security --market all`
+security:
+  # 退市过滤总开关（0 = 关闭，退回「池里有就抓」，排查用）。
+  # 关掉只会多抓，不会漏数（该表本身是优化件，读不到时也自动退化为不过滤）。
+  enabled: 1
+
+# =========================================================================== #
+# ⑥（2026-11-15 删除）全市场名单 `universe.rebuild_tail_days`
+#    universe 数据集整层下线（用户口径：只要 基础板块池 → 筛选后的池 → 候选股）；
+#    日轴与当日名单改由基础板块池的 index / 成员给出，本键不再有任何消费方。
+# =========================================================================== #
+
+# =========================================================================== #
+# ⑦ 数据源参数
+#    ⑦.1 A 股日线第二源交叉校验 `cn_kline.baostock_verify`
+#         —— `src/data/sources/baostock/daily_kline.py::verify_against_local`（只校验不写盘）
+#    ⑦.2 美股日线选源 + 等发布 `us_kline`
+#         —— `src/data/sources/us_kline_router.py`（选源/等发布）
+#         —— `src/equity_selection/earnings_event/daily_data.py::_force_refresh`（增量口径）
+# =========================================================================== #
+#
+# ⑦.1 **实测结论：不做并行抓取，只做交叉校验**（2026-11-10）：
+#   baostock `query_history_k_data_plus` 日线 5 票全历史共 17.19s → **3.437s/只**，
+#   且单次最多返回 2000 行（2010 起约 4000 行 → 必须分段再查，更慢）；
+#   而 tushare `pro_bar` 单票裸响应 0.12~0.4s。第二源慢一个数量级，并行也快不过主源，
+#   接进写入路径只会让「首次建库」更慢 —— 所以保留为**抽样校验工具**（不落数据）。
+# 改完必跑：`python scripts/smoke.py`；本块无自动测试，改动后手工抽 3 只票核验
+#   `python -c "from data.sources.baostock import daily_kline as d; print(d.verify_against_local(['600000.SH'], sample=3))"`
+#   （需联网；`bad == 0` 表示两源在该样本上一致）
+cn_kline:
+  baostock_verify:
+    # 校验开关（0 = 直接返回「已关闭」，不建 baostock 会话、不发任何请求）。
+    enabled: 1
+    # 抽样只数：baostock 3.4s/只 → 50 只约 3 分钟，够发现「整批价格/成交额错位」
+    sample: 50
+    # 收盘价相对容差：两源都来自交易所日终快照，实测应逐位相同 → 取 1e-6
+    tol_close: 0.000001
+    # 成交额相对容差：baostock 是元、tushare 是千元，换算后可能有一位舍入 → 1e-3
+    tol_amount: 0.001
+    # baostock 用进程级全局 socket，卡死会阻塞整个进程 → 单次会话超时（秒）
+    timeout_sec: 20
+
+# ⑦.2 美股日线「源就绪 → 选源 → 等发布」参数。
+#
+# 背景（2026-11-10 事故，实测）：定时器在北京 05:00:38（= 美东 16:00:38，收盘那一刻）起跑，
+# 05:00:45 落盘的 `raw/AAPL.parquet` 末行仍是 `20261106`（周五）；同一接口到 20:11 美东
+# （= 09:11 北京）才有 `2026-11-09`。单一源 + 踩点起跑 ⇒ 信号每天被判 stale。
+# 改完必跑：`python test/data/test_us_kline_source.py` + `python scripts/smoke.py`。
+us_kline:
+  # 源优先级（不是阈值，是词表顺序）：新浪有全历史 + 代码别名（META/FB），东财只作备用。
+  # 语义 = 「按顺序取第一个已推进到最近已收盘交易日的源」。
+  sources: [sina, em]
+
+  # 探针票：池内必在（SP500+NDX30）、两源都覆盖、单只请求 0.2~0.4s，探针成本最低。
+  probe_code: AAPL
+
+  # 等待上限（北京时刻）。定时器 07:00 起跑，故这里 = 起跑后最多等 1 小时。
+  # 取值依据（2026-11-10 用户口径「九点太晚」）：美股 16:00 ET 收盘，07:00 北京 = 18:00 ET，
+  #   比收盘晚 2 小时；再封顶 1 小时 → 最晚 08:00 北京开抓、约 08:20 出信号。
+  #   已知下界只有「16:00:38 ET 没有当日 bar」，上界未测出 → 先按 1 小时兜，用日志校准：
+  #   `grep "等数据发布" log/inference_us.log` 会打出每次重探的两源末行与耗时。
+  ready_deadline: "08:00"
+
+  # 轮询间隔（秒）：一次全量抓数实测约 18 分钟（1500 只 × ~0.7s），300s = 其 1/3.6，
+  # 既不会在就绪后等太久，也不会把探针（每次 2 个只读 HTTP）打得太密。
+  ready_poll_sec: 300
+
+  # 东财单只请求后的休眠（秒）：与 `CFG["sina_pause"]`（0.3）同口径——实测单只 ~0.2s，
+  # 加 0.3s 间隔把 1500 只控制在 8~10 分钟，且不给公开页压力。
+  em_pause_sec: 0.3
+
+  # 是否强制全量重抓日线（0 = 增量，缺省）。
+  # 消费方 `equity_selection/earnings_event/daily_data.py::_force_refresh`。
+  # 取 0 的依据（2026-11-10 改）：`sina/us_kline.py::is_covered` 已能按
+  #   「末行 >= 最近已收盘交易日（`latest_closed_day("us")`）」判断新鲜度 →
+  #   数据已最新时整批跳过（实测同一轮 1104s → 0s），落后一天才抓全池。
+  #   置 1 = 回到「每天全量重抓 1500 只 / 约 18 分钟」的旧行为，只在排查口径问题时用。
+  force_refresh: 0
+
+# =========================================================================== #
+# ⑧ 美股历史股本（SEC EDGAR XBRL，2026-11-12）
+# =========================================================================== #
+# 消费方：`src/data/sources/sec/shares.py::build_shares`（命令 `python scripts/fetch.py us-shares`）
+#         → `meta/us_shares`；再由 `src/data/sources/us_mv.py::build_us_mv` 派生出
+#         `meta/us_mv_panel`（股本 × 不复权收盘），供美股板块池与 `stock_candidates.topk` 逐日排序。
+# 为什么不用现成的「历史市值」源（2026-11-12 实测）：Yahoo 403（本网络不通）、FMP 该端点付费、
+#   stockanalysis 只给价格、tushare `us_daily` 有 `total_mv` 但我们账号限流 1 次/小时
+#   （该接口需单独开通「美股历史日线」权限）。SEC 是唯一免费且可审计的原始披露。
+us_shares:
+  # SEC 要求 UA 带联系方式（缺了会被 403）；换人维护时改这里
+  user_agent: "retail-ashare-quant research admin@example.com"
+  # 请求节流（次/秒）：SEC 官方上限 10 req/s，留 20% 余量取 8。
+  #   实测（2026-11-12）：单请求 1.2~1.5s，6 线程并发下 6500 只仍要约 4 小时 →
+  #   全市场一律走批量包 `--bulk`（见下方 bulk_zip），本参数只影响逐票补数。
+  rate_limit: 8
+  # 逐票抓法的线程数：6 是 SEC 单请求延迟 1.3s 下「8 req/s 节流不被 HTTP 抖动拖垮」的实测拐点
+  #   （再高不加速，反而更容易触发 429 重试）
+  workers: 6
+  # 只保留该日之后**公告**的披露（回测起点 2007-03-19；更早的股本对回测无用）。
+  #   注：SEC XBRL 强制披露始于 2009，所以 2009 年前的日期仍只能靠 derived 兜底
+  start: "20070319"
+  # 股本科目回退顺序（实测覆盖：dei 79% / us-gaap 资产负债表再补一批 / 加权平均稀释股本兜底多类股）
+  #   dei:EntityCommonStockSharesOutstanding                 封面页，精确（单类股）
+  #   us-gaap:CommonStockSharesOutstanding                   资产负债表，精确（部分多类股合计）
+  #   us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding 利润表加权平均（多类股兜底，误差 ~1-2%）
+  tag_chain:
+    - dei/EntityCommonStockSharesOutstanding
+    - us-gaap/CommonStockSharesOutstanding
+    - us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding
+  # 批量包地址（全市场唯一推荐路径）：一次下载拿到 20571 个 CIK 的全部科目，
+  #   缓存到 data/cache/sec/companyfacts.zip，解压约 12 GB 但只流式读取、不落地。
+  #   实测 2026-11-12：1.42 GB / 4 MB·s⁻¹ 下载约 7 分钟 + 解析 70 秒（对比逐票 4 小时）。
+  bulk_url: "https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip"
+# =========================================================================== #
+# ⑧ 港股指数（2026-11-18 新增：港 A 九档指数择时并入）
+# =========================================================================== #
+#    ⑧.1 `hk_index`   —— `src/data/sources/akshare/hk_index.py`（东财指数日线）
+#    ⑧.2 `hk_index_pe` —— `danjuan_pe.py`（蛋卷 PE-TTM 周频）/ `legulegu_pe.py`（乐咕月度静态 PE）
+#
+# 为什么只有两个开关：这两类数据的增量语义是**存在即跳过 + `--refresh` 全量重抓**
+#   （序列都很小：日线 9k 行/指数、周频 PE 500 点/指数、月度 PE 646 点），
+#   没有「按缺口补段」的需求，所以不需要窗口/分页参数。
+# 改完必跑：`python scripts/smoke.py` + `python scripts/check_data_doc.py`
+hk_index:
+  # 是否丢弃「晚于最近一个已收盘交易日」的当日未收盘 bar（1 = 丢，缺省）。
+  #   判据真身 `data.freshness.session.latest_closed_day("hk")`（港股 09:30~16:10，工作日历）。
+  #   写 0 只用于排障（会把盘中半根 bar 落库，**不要用于任何回测/信号**）。
+  drop_unclosed_bar: 1
+  # 默认抓这两条（与 config/benchmark/official_index.yaml 的 hsi / hstech 一一对应）。
+  codes: [HSI, HSTECH]        # 默认抓这两条港股指数（对应 official_index.yaml 的 hsi / hstech）
+
+hk_index_pe:
+  # 蛋卷 PE-TTM：**必须带 HK 前缀**（裸 HSI 返回空）。周频（每周一），落盘保留观测日。
+  danjuan_codes: {hsi: HKHSI, hstech: HKHSTECH}
+  # 乐咕月度静态 PE + 股息率：只有 HSI 有序列（indexCode=HSTECH 返回空，实测）。
+  #   ⚠️ 静态 PE 与蛋卷 TTM **口径不同**，任何报告都必须分开写。
+  legulegu_index: HSI        # 乐咕静态 PE 序列代码（只有 HSI 有序列，HSTECH 返回空）

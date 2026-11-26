@@ -6,7 +6,8 @@
 #           / `src/equity_selection/multifactor/s7_report/wfo_report.py`。
 # 回测引擎常量（交易日 / 本金 / 退市 / 杠杆 / 持仓权重）在姊妹文件
 # `config/validation/backtest/engine.yaml`。
-# **需求侧来源是 `docs/需求与约束.md`「唯一目标」节：改这里之前先改它。**
+# **需求侧来源是 `docs/03_策略研究/需求与约束.md`「唯一目标」节：改这里之前先改它。**
+# 改完必跑：python scripts/check_train_template.py && python scripts/smoke.py
 # ============================================================================= #
 
 # 判定段（2026-11-08 用户决议）：**整段测试段（样本外）**——用整个测试段的平均超额一个数判，
